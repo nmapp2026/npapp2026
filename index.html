@@ -99,7 +99,7 @@
           <span class="text-xs sm:text-sm text-slate-700" id="counter-breakdown">נוכח: 0 · איחור: 0 · חסר: 0</span>
         </div>
         <div class="flex flex-wrap gap-2">
-          <input type="text" id="roster-search" oninput="renderRoster()" placeholder="חיפוש חניך..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
+          <input type="text" id="roster-search" oninput="renderRoster()" placeholder="חיפוש חניך פעיל..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 text-sm">
           <button type="button" onclick="setAllRoster('חסר')" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-800 text-sm font-bold">נקה הכל</button>
         </div>
         <div id="students-box" class="space-y-3"></div>
@@ -134,7 +134,21 @@
       </section>
 
       <section id="tab-view-kids" class="hidden space-y-4">
-        <h2 class="text-2xl font-extrabold text-blue-950">מעקב וניהול חניכים</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-2xl font-extrabold text-blue-950">מעקב וניהול חניכים</h2>
+          <button type="button" onclick="toggleBulkImport()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">ייבוא רשימה מרוכז</button>
+        </div>
+
+        <div id="bulk-import-box" class="hidden bg-white p-4 rounded-2xl border border-indigo-200 space-y-3">
+          <div class="text-sm font-bold text-blue-950">הדבק רשימת חניכים (שורה לכל חניך: <span class="font-normal text-slate-600">שכבה, שם</span> או רק <span class="font-normal text-slate-600">שם</span> אם נבחרה שכבה למעלה; אופציונלי: <span class="font-normal text-slate-600">לא פעיל</span> בסוף)</div>
+          <textarea id="bulk-import-text" rows="6" placeholder="דוגמה:&#10;ז', דני כהן&#10;ז', נועה לוי, לא פעיל&#10;ח', יואב מזרחי" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="bulk-default-inactive"> סמן מיובאים כלא פעילים</label>
+            <button type="button" onclick="runBulkImport()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">ייבא רשימה</button>
+            <span id="bulk-import-status" class="text-xs font-bold text-emerald-700"></span>
+          </div>
+        </div>
+
         <div id="kids-alerts" class="space-y-2"></div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap gap-2">
           <select id="k-grade" onchange="renderKidsTab()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
@@ -147,7 +161,19 @@
           <input type="text" id="k-add-name" placeholder="שם חניך חדש לרשימה..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
           <button type="button" onclick="addRosterKidFromAdmin()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">+ הוסף</button>
         </div>
-        <div id="kids-list" class="space-y-2.5"></div>
+
+        <div class="space-y-2">
+          <div class="text-sm font-extrabold text-blue-950">חניכים פעילים (<span id="active-kids-count">0</span>)</div>
+          <div id="kids-list" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-300 overflow-hidden">
+          <button type="button" onclick="toggleInactiveKids()" class="w-full px-4 py-3.5 flex items-center justify-between text-right font-extrabold text-slate-800 hover:bg-slate-50">
+            <span>פירוט — חניכים שבדרך כלל אף פעם לא באים (<span id="inactive-kids-count">0</span>)</span>
+            <span id="inactive-kids-arrow">▼</span>
+          </button>
+          <div id="inactive-kids-panel" class="hidden border-t bg-slate-50 p-3 space-y-2.5"></div>
+        </div>
       </section>
 
       <section id="tab-view-dash" class="hidden space-y-5">
@@ -220,9 +246,14 @@
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwNCozGwgo3Wqztgc3lSLrz5m75SfQHh3rOnD7ep9s3Y1lqhUVLQMZKbUjT3oxgaaxJVQ/exec';
     const GUIDE_PASS = '1234';
-    const DRAFT_KEY = 'noar_draft_v1', ROSTER_KEY = 'noar_roster_v1', SEEN_ALERTS_KEY = 'noar_seen_kids_alerts_v1', GUIDE_NAME_KEY = 'noar_guide';
+    const DRAFT_KEY = 'noar_draft_v1', ROSTER_KEY = 'noar_roster_v1', ACTIVE_KEY = 'noar_active_kids_v1', SEEN_ALERTS_KEY = 'noar_seen_kids_alerts_v1', GUIDE_NAME_KEY = 'noar_guide';
+
+    // אופציונלי: הזן כאן רשימה התחלתית גדולה ישירות בקוד, לדוגמה:
+    // const SEED_ROSTER = { "ז'": ["דני כהן", "נועה לוי"], "ח'": ["יואב מזרחי"] };
+    const SEED_ROSTER = {};
+
     let role = null, currentAdminName = '', currentAdminPass = '', roster = [], records = [], groupsMap = {}, repSeq = 0;
-    let editRow = null, editStatus = 'נוכח', isSubmitting = false, alertsOnly = false;
+    let editRow = null, editStatus = 'נוכח', isSubmitting = false, alertsOnly = false, inactiveExpanded = false;
 
     const todayISO = () => {
       const n = new Date();
@@ -309,7 +340,7 @@
     }
 
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const isAdminAction = r => r.activityType === 'רישום חניך' || r.status === 'רישום' || r.status === 'מחיקה';
+    const isAdminAction = r => r.activityType === 'רישום חניך' || r.status === 'רישום' || r.status === 'מחיקה' || r.status === 'לא פעיל' || r.status === 'פעיל';
     const isFollowUp = r => String(r.notes || '').includes('[מעקב]') && !String(r.notes || '').includes('[טופל]');
     const isKidNotify = r => String(r.notes || '').includes('[יידוע רכזת]') && !String(r.notes || '').includes('[טופל]');
     const statusBadge = st => st === 'נוכח' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : st === 'איחור' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-red-100 text-red-800 border-red-200';
@@ -329,6 +360,29 @@
       localStorage.removeItem(GUIDE_NAME_KEY);
       document.getElementById('guide-name').value = role === 'admin' ? currentAdminName : '';
       saveDraft();
+    }
+
+    function getActiveMap() {
+      try { return JSON.parse(localStorage.getItem(ACTIVE_KEY) || '{}') || {}; } catch { return {}; }
+    }
+    function setActiveMap(map) { localStorage.setItem(ACTIVE_KEY, JSON.stringify(map)); }
+    function setKidActiveLocal(grade, name, active) {
+      const map = getActiveMap();
+      map[normKey(grade, name)] = { active: Boolean(active), at: Date.now() };
+      setActiveMap(map);
+    }
+    function isKidActive(grade, name) {
+      const g = normGrade(grade), n = normName(name);
+      const map = getActiveMap();
+      const localMeta = map[normKey(g, n)];
+      let sheetActive = true;
+      const latest = records
+        .filter(r => normGrade(r.grade) === g && normName(r.student) === n && (r.status === 'לא פעיל' || r.status === 'פעיל'))
+        .pop();
+      if (latest) sheetActive = latest.status === 'פעיל';
+      if (localMeta && (Date.now() - (localMeta.at || 0)) < 15000) return Boolean(localMeta.active);
+      if (localMeta && !latest) return Boolean(localMeta.active);
+      return sheetActive;
     }
 
     function getCustomRoster() {
@@ -371,44 +425,35 @@
       setCustomRoster(custom);
     }
 
-    function applyRosterOverridesToRecords(list) {
+    function applySeedAndRosterOverrides(list) {
       const custom = getCustomRoster();
       const out = list.map(r => ({ ...r }));
+      const todayStr = todayISO().split('-').reverse().join('/');
+
+      Object.entries(SEED_ROSTER || {}).forEach(([g, names]) => {
+        const grade = normGrade(g);
+        (names || []).forEach(rawName => {
+          const name = normName(rawName);
+          if (!grade || !name) return;
+          const exists = out.some(r => normKey(r.grade, r.student) === normKey(grade, name) && r.status === 'רישום');
+          if (!exists) {
+            out.push({ date: todayStr, time: '', grade, guide: 'קוד', student: name, status: 'רישום', activityType: 'רישום חניך', notes: '[רשימה קבועה]' });
+          }
+        });
+      });
 
       Object.entries(custom).forEach(([g, ov]) => {
         const added = (ov?.added || []).map(normName).filter(Boolean);
         const removed = new Set((ov?.removed || []).map(normName).filter(Boolean));
-
         added.forEach(name => {
           if (removed.has(name)) return;
-          const exists = out.some(r => normKey(r.grade, r.student) === normKey(g, name) && r.status === 'רישום');
-          if (!exists) {
-            out.push({
-              date: todayISO().split('-').reverse().join('/'),
-              time: '',
-              grade: g,
-              guide: 'מקומי',
-              student: name,
-              status: 'רישום',
-              activityType: 'רישום חניך',
-              notes: '[רשימה קבועה]'
-            });
+          if (!out.some(r => normKey(r.grade, r.student) === normKey(g, name) && r.status === 'רישום')) {
+            out.push({ date: todayStr, time: '', grade: g, guide: 'מקומי', student: name, status: 'רישום', activityType: 'רישום חניך', notes: '[רשימה קבועה]' });
           }
         });
-
         removed.forEach(name => {
-          const exists = out.some(r => normKey(r.grade, r.student) === normKey(g, name) && r.status === 'מחיקה');
-          if (!exists) {
-            out.push({
-              date: todayISO().split('-').reverse().join('/'),
-              time: '',
-              grade: g,
-              guide: 'מקומי',
-              student: name,
-              status: 'מחיקה',
-              activityType: 'רישום חניך',
-              notes: '[רשימה קבועה]'
-            });
+          if (!out.some(r => normKey(r.grade, r.student) === normKey(g, name) && r.status === 'מחיקה')) {
+            out.push({ date: todayStr, time: '', grade: g, guide: 'מקומי', student: name, status: 'מחיקה', activityType: 'רישום חניך', notes: '[רשימה קבועה]' });
           }
         });
       });
@@ -436,6 +481,12 @@
       const box = document.getElementById('stats-bars');
       const hidden = box.classList.toggle('hidden');
       document.getElementById('charts-arrow').textContent = hidden ? '▼' : '▲';
+    }
+    function toggleBulkImport() { document.getElementById('bulk-import-box').classList.toggle('hidden'); }
+    function toggleInactiveKids() {
+      inactiveExpanded = !inactiveExpanded;
+      document.getElementById('inactive-kids-panel').classList.toggle('hidden', !inactiveExpanded);
+      document.getElementById('inactive-kids-arrow').textContent = inactiveExpanded ? '▲' : '▼';
     }
 
     function saveDraft() {
@@ -475,8 +526,10 @@
       const map = {};
       att.forEach(r => {
         if (!r.student) return;
-        const k = normKey(r.grade, r.student);
-        const o = map[k] || { name: normName(r.student), grade: normGrade(r.grade), recentPresent: 0 };
+        const g = normGrade(r.grade), name = normName(r.student);
+        if (!isKidActive(g, name)) return;
+        const k = normKey(g, name);
+        const o = map[k] || { name, grade: g, recentPresent: 0 };
         const iso = toISO(r.date);
         if (r.status === 'נוכח' && iso >= since) o.recentPresent++;
         map[k] = o;
@@ -557,7 +610,7 @@
         if (!res.ok) return;
         const data = await res.json();
         if (!Array.isArray(data)) return;
-        records = applyRosterOverridesToRecords(data);
+        records = applySeedAndRosterOverrides(data);
         updateKidsBadge();
         if (!document.getElementById('tab-view-form').classList.contains('hidden') && document.getElementById('grade-select').value) {
           loadRoster();
@@ -569,13 +622,14 @@
       } catch (e) {}
     }
 
-    function getGradeRosterNames(g) {
+    function getGradeRosterNames(g, includeInactive = false) {
       const grade = normGrade(g);
       if (!grade) return [];
       const custom = getCustomRoster();
       const ov = custom[grade] || { added: [], removed: [], ts: {} };
       const removed = new Set((ov.removed || []).map(normName).filter(Boolean));
       const added = new Set((ov.added || []).map(normName).filter(Boolean));
+      const seeded = new Set((SEED_ROSTER?.[grade] || []).map(normName).filter(Boolean));
 
       const latestActionByKid = new Map();
       records.forEach((r, idx) => {
@@ -603,14 +657,16 @@
         )
         .map(r => normName(r.student));
 
-      return [...new Set([...fromSheet, ...added])]
+      const all = [...new Set([...fromSheet, ...seeded, ...added])]
         .filter(name => name && !removed.has(name))
         .sort((a, b) => a.localeCompare(b, 'he'));
+
+      return includeInactive ? all : all.filter(name => isKidActive(grade, name));
     }
 
     function loadRoster() {
       const g = document.getElementById('grade-select').value;
-      roster = getGradeRosterNames(g).map(name => ({ name, status: 'נוכח', notes: '', notifyAdmin: false }));
+      roster = getGradeRosterNames(g, false).map(name => ({ name, status: 'נוכח', notes: '', notifyAdmin: false }));
       renderRoster(); saveDraft();
     }
 
@@ -831,7 +887,7 @@
         <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">נוכחות שכבה</div><div class="text-3xl font-extrabold text-emerald-600">${pct}%</div></div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">דיווחים</div><div class="text-3xl font-extrabold text-blue-950">${groups.length}</div></div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">חניכים ייחודיים</div><div class="text-3xl font-extrabold text-indigo-700">${uniq}</div></div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">חניכים ברשימה</div><div class="text-3xl font-extrabold text-slate-800">${getGradeRosterNames(g).length}</div></div>`;
+        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">פעילים ברשימה</div><div class="text-3xl font-extrabold text-slate-800">${getGradeRosterNames(g, false).length}</div></div>`;
 
       document.getElementById('g-charts').innerHTML = `
         <div class="bg-white p-4 rounded-2xl border space-y-2"><div class="font-bold text-sm">ממוצע לפי יום קבוע</div>${regularDays.length ? regularDays.map(([lbl,val]) => `<div class="text-xs flex items-center gap-2"><span class="w-12">${lbl}</span><div class="flex-1 bg-slate-100 h-3 rounded overflow-hidden"><div class="bg-blue-700 h-full" style="width:${val}%"></div></div><span>${val}%</span></div>`).join('') : '<div class="text-xs text-slate-400">אין עדיין מספיק דיווחים קבועים.</div>'}</div>
@@ -897,14 +953,61 @@
       updateKidsBadge();
     }
 
-    async function syncRosterAction(grade, student, status) {
+    async function syncRosterAction(grade, student, status, notes = '[רשימה קבועה]') {
       if (role !== 'admin') return;
       const cleanGrade = normGrade(grade), cleanName = normName(student);
       const date = new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' });
       const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
-      const rec = { date, time, grade: cleanGrade, guide: currentAdminName || 'צוות בוגר', student: cleanName, status, activityType: 'רישום חניך', notes: '[רשימה קבועה]' };
-      records = [...records.filter(r => !(normGrade(r.grade) === cleanGrade && normName(r.student) === cleanName && (r.status === 'רישום' || r.status === 'מחיקה'))), rec];
+      const rec = { date, time, grade: cleanGrade, guide: currentAdminName || 'צוות בוגר', student: cleanName, status, activityType: 'רישום חניך', notes };
+      records = [...records, rec];
       await postToSheet({ action: 'rosterSync', adminPassword: currentAdminPass, actorName: currentAdminName || 'צוות בוגר', records: [rec] });
+    }
+
+    async function setKidActiveStatus(grade, name, active) {
+      if (role !== 'admin') return;
+      const g = normGrade(grade), n = normName(name);
+      setKidActiveLocal(g, n, active);
+      renderKidsTab();
+      if (document.getElementById('grade-select').value === g) loadRoster();
+      await syncRosterAction(g, n, active ? 'פעיל' : 'לא פעיל', active ? '[סטטוס: פעיל]' : '[סטטוס: לא פעיל]');
+    }
+
+    async function runBulkImport() {
+      if (role !== 'admin') return;
+      const fallbackGrade = normGrade(document.getElementById('k-grade').value);
+      const defaultInactive = document.getElementById('bulk-default-inactive').checked;
+      const lines = (document.getElementById('bulk-import-text').value || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const validGrades = new Set(["ד'","ה'","ו'","ז'","ח'","ט'","י'",'י"א','י"ב']);
+      let addedCount = 0;
+      const recsToSend = [];
+
+      lines.forEach(line => {
+        const parts = line.split(/[,\t]/).map(p => p.trim()).filter(Boolean);
+        let grade = fallbackGrade, name = '', inactive = defaultInactive;
+        if (parts.length >= 2 && validGrades.has(normGrade(parts[0]))) {
+          grade = normGrade(parts[0]);
+          name = normName(parts[1]);
+          if (parts[2] && /לא\s*פעי/.test(parts[2])) inactive = true;
+        } else {
+          name = normName(parts[0]);
+          if (parts[1] && /לא\s*פעי/.test(parts[1])) inactive = true;
+        }
+        if (!grade || !name) return;
+        markRosterAdded(grade, name);
+        setKidActiveLocal(grade, name, !inactive);
+        addedCount++;
+        const date = new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' });
+        const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
+        recsToSend.push({ date, time, grade, guide: currentAdminName || 'צוות בוגר', student: name, status: 'רישום', activityType: 'רישום חניך', notes: '[ייבוא מרוכז]' });
+        recsToSend.push({ date, time, grade, guide: currentAdminName || 'צוות בוגר', student: name, status: inactive ? 'לא פעיל' : 'פעיל', activityType: 'רישום חניך', notes: inactive ? '[סטטוס: לא פעיל]' : '[סטטוס: פעיל]' });
+      });
+
+      if (!addedCount) return alert('לא נמצאו שורות תקינות לייבוא (בחר שכבה או כתוב שכבה, שם).');
+      records = [...records, ...recsToSend];
+      document.getElementById('bulk-import-text').value = '';
+      document.getElementById('bulk-import-status').textContent = `יובאו ${addedCount} חניכים.`;
+      renderKidsTab();
+      await postToSheet({ action: 'rosterSync', adminPassword: currentAdminPass, actorName: currentAdminName || 'צוות בוגר', records: recsToSend });
     }
 
     async function addRosterKidFromAdmin() {
@@ -912,6 +1015,7 @@
       const g = normGrade(document.getElementById('k-grade').value), name = normName(document.getElementById('k-add-name').value);
       if (!g || !name) return alert('בחר שכבה והזן שם חניך.');
       markRosterAdded(g, name);
+      setKidActiveLocal(g, name, true);
       document.getElementById('k-add-name').value = ''; renderKidsTab();
       await syncRosterAction(g, name, 'רישום');
     }
@@ -922,6 +1026,34 @@
       markRosterRemoved(cleanGrade, cleanName);
       renderKidsTab();
       await syncRosterAction(cleanGrade, cleanName, 'מחיקה');
+    }
+
+    function kidCardHtml(x, idx, isActiveSection) {
+      const pct = x.total ? Math.round(x.present/x.total*100) : 0;
+      return `
+        <div class="bg-white rounded-2xl border ${x.atRisk && isActiveSection ? 'border-amber-400 bg-amber-50/40' : 'border-slate-200'} overflow-hidden">
+          <div class="p-3.5 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div>
+              <b>${esc(x.name)}</b>
+              ${!isActiveSection ? '<span class="text-xs bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full font-bold mr-1">לא פעיל</span>' : ''}
+              ${x.atRisk && isActiveSection ? `<span class="text-xs bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full font-bold mr-1">מדד התמדה: ${x.pct30}% (30 יום)</span>` : ''}
+              ${x.hasNotify ? '<span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-bold mr-1">ליידוע צוות בוגר</span>' : ''}
+              <span class="text-xs text-slate-500">שכבת ${esc(x.g)} · אחרון: ${esc(x.last || '—')}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="font-bold ${pct<40?'text-red-600':'text-emerald-700'}">${pct}% (${x.present}/${x.total})</div>
+              ${isActiveSection
+                ? `<button type="button" onclick="setKidActiveStatus('${esc(x.g)}','${esc(x.name)}',false)" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold border border-amber-300">סמן כלא פעיל</button>`
+                : `<button type="button" onclick="setKidActiveStatus('${esc(x.g)}','${esc(x.name)}',true)" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">הפוך לפעיל</button>`
+              }
+              <button type="button" onclick="document.getElementById('kh-${isActiveSection?'a':'i'}-${idx}').classList.toggle('hidden')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">10 אחרונים ▼</button>
+              <button type="button" onclick="removeRosterKidFromAdmin('${esc(x.g)}','${esc(x.name)}')" class="px-2 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold">הסר</button>
+            </div>
+          </div>
+          <div id="kh-${isActiveSection?'a':'i'}-${idx}" class="hidden border-t bg-slate-50 p-3 text-xs space-y-1.5">
+            ${x.last10.length ? x.last10.map(h => `<div class="flex flex-wrap justify-between gap-2 bg-white p-2 rounded-lg border"><span><b>${esc(formatDateDisplay(h.date))}</b> · ${esc(h.activityType)}</span><span class="text-slate-500">${esc(h.notes)}</span></div>`).join('') : '<div class="text-slate-400">אין דיווחי נוכחות מתועדים.</div>'}
+          </div>
+        </div>`;
     }
 
     function renderKidsTab() {
@@ -937,9 +1069,10 @@
       ].join('');
 
       const gradesToShow = gF ? [gF] : ["ד'","ה'","ו'","ז'","ח'","ט'","י'",'י"א','י"ב'];
-      const rows = [];
+      const activeRows = [], inactiveRows = [];
+
       gradesToShow.forEach(g => {
-        getGradeRosterNames(g).forEach(name => {
+        getGradeRosterNames(g, true).forEach(name => {
           if (q && !name.toLowerCase().includes(q)) return;
           const kidRecs = att.filter(r => normGrade(r.grade) === g && normName(r.student) === name);
           const total = kidRecs.length, present = kidRecs.filter(r => r.status === 'נוכח').length;
@@ -949,32 +1082,15 @@
           const last = kidRecs.filter(r => r.status === 'נוכח').map(r => toISO(r.date)).sort().pop() || '';
           const hasNotify = kidRecs.some(isKidNotify);
           const last10 = kidRecs.filter(r => r.status === 'נוכח').sort((a,b) => toISO(b.date).localeCompare(toISO(a.date))).slice(0, 10);
-          rows.push({ g, name, total, present, pct30, atRisk, last: last ? formatDateDisplay(last) : '', hasNotify, last10 });
+          const row = { g, name, total, present, pct30, atRisk, last: last ? formatDateDisplay(last) : '', hasNotify, last10 };
+          if (isKidActive(g, name)) activeRows.push(row); else inactiveRows.push(row);
         });
       });
 
-      document.getElementById('kids-list').innerHTML = rows.map((x, idx) => {
-        const pct = x.total ? Math.round(x.present/x.total*100) : 0;
-        return `
-          <div class="bg-white rounded-2xl border ${x.atRisk ? 'border-amber-400 bg-amber-50/40' : 'border-slate-200'} overflow-hidden">
-            <div class="p-3.5 flex flex-wrap items-center justify-between gap-2 text-sm">
-              <div>
-                <b>${esc(x.name)}</b>
-                ${x.atRisk ? `<span class="text-xs bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full font-bold mr-1">מדד התמדה: ${x.pct30}% (30 יום)</span>` : ''}
-                ${x.hasNotify ? '<span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-bold mr-1">ליידוע צוות בוגר</span>' : ''}
-                <span class="text-xs text-slate-500">שכבת ${esc(x.g)} · אחרון: ${esc(x.last || '—')}</span>
-              </div>
-              <div class="flex items-center gap-2.5">
-                <div class="font-bold ${pct<40?'text-red-600':'text-emerald-700'}">${pct}% (${x.present}/${x.total})</div>
-                <button type="button" onclick="document.getElementById('kh-${idx}').classList.toggle('hidden')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">10 אחרונים ▼</button>
-                <button type="button" onclick="removeRosterKidFromAdmin('${esc(x.g)}','${esc(x.name)}')" class="px-2 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold">הסר</button>
-              </div>
-            </div>
-            <div id="kh-${idx}" class="hidden border-t bg-slate-50 p-3 text-xs space-y-1.5">
-              ${x.last10.length ? x.last10.map(h => `<div class="flex flex-wrap justify-between gap-2 bg-white p-2 rounded-lg border"><span><b>${esc(formatDateDisplay(h.date))}</b> · ${esc(h.activityType)}</span><span class="text-slate-500">${esc(h.notes)}</span></div>`).join('') : '<div class="text-slate-400">אין דיווחי נוכחות מתועדים.</div>'}
-            </div>
-          </div>`;
-      }).join('');
+      document.getElementById('active-kids-count').textContent = activeRows.length;
+      document.getElementById('inactive-kids-count').textContent = inactiveRows.length;
+      document.getElementById('kids-list').innerHTML = activeRows.length ? activeRows.map((x, idx) => kidCardHtml(x, idx, true)).join('') : '<div class="bg-white p-4 rounded-2xl text-center text-slate-400 text-sm">אין חניכים פעילים להצגה.</div>';
+      document.getElementById('inactive-kids-panel').innerHTML = inactiveRows.length ? inactiveRows.map((x, idx) => kidCardHtml(x, idx, false)).join('') : '<div class="text-center text-slate-400 text-sm py-3">אין חניכים לא פעילים.</div>';
       updateKidsBadge();
     }
 
