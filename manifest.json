@@ -1,0 +1,25 @@
+{
+  "name": "נוער מרחביה - דיווח נוכחות",
+  "short_name": "נוער מרחביה",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#172554",
+  "theme_color": "#172554",
+  "dir": "rtl",
+  "lang": "he",
+  "icons": [
+    {
+      "src": "logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
