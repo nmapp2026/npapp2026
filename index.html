@@ -255,13 +255,11 @@
     let editRow = null, editStatus = 'נוכח', isSubmitting = false, alertsOnly = false, inactiveExpanded = false;
     let deferredInstallPrompt = null;
 
-    const isStandaloneMode = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     function refreshInstallUi() {
-      const hidden = isStandaloneMode();
       const box = document.getElementById('install-box');
+      if (box) box.classList.remove('hidden');
       const hdrBtn = document.getElementById('header-install-btn');
-      if (box) box.classList.toggle('hidden', hidden);
-      if (hdrBtn) hdrBtn.classList.toggle('hidden', hidden || !deferredInstallPrompt);
+      if (hdrBtn) hdrBtn.classList.toggle('hidden', !deferredInstallPrompt);
     }
     window.addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
