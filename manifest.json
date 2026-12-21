@@ -10,13 +10,13 @@
   "lang": "he",
   "icons": [
     {
-      "src": "icon-512.jpg",
+      "src": "logo.jpg",
       "sizes": "192x192",
       "type": "image/jpeg",
       "purpose": "any"
     },
     {
-      "src": "icon-512.jpg",
+      "src": "logo.jpg",
       "sizes": "512x512",
       "type": "image/jpeg",
       "purpose": "any"
