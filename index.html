@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#172554">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="נוער מרחביה">
   <title>נוער מרחביה - דיווח נוכחות</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="logo.jpg">
@@ -35,6 +39,16 @@
       <input type="password" id="pass-input" onkeydown="if(event.key==='Enter')login()" placeholder="קוד כניסה..." class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center mb-3 focus:ring-2 focus:ring-blue-600 focus:outline-none">
       <p id="pass-err" class="text-red-600 text-sm text-center hidden mb-3 font-medium">קוד שגוי</p>
       <button type="button" id="login-btn" onclick="login()" class="w-full bg-blue-900 hover:bg-blue-800 disabled:opacity-60 text-white font-bold py-3 rounded-xl shadow-md">כניסה</button>
+
+      <div id="install-box" class="mt-4 pt-4 border-t border-slate-200 text-center space-y-2">
+        <button type="button" id="install-btn" onclick="installApp()" class="w-full bg-slate-100 hover:bg-slate-200 text-blue-950 font-bold py-2.5 rounded-xl text-sm border border-slate-300">
+          הוסף למסך הבית
+        </button>
+        <p id="install-hint" class="hidden text-xs text-slate-600 leading-relaxed">
+          באייפון/אייפד (Safari): לחץ על <b>שתף</b> ואז <b>הוסף אל מסך הבית</b>.<br>
+          באנדרואיד (Chrome): לחץ על התפריט (⋮) ואז <b>התקן אפליקציה</b> או <b>הוסף למסך הבית</b>.
+        </p>
+      </div>
     </div>
   </div>
 
@@ -50,7 +64,10 @@
             <div id="role-label" class="text-sm text-blue-200 whitespace-nowrap"></div>
           </div>
         </div>
-        <button type="button" onclick="logout()" class="px-4 py-2.5 rounded-lg text-sm bg-red-600 hover:bg-red-700 font-bold whitespace-nowrap shrink-0">יציאה</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="header-install-btn" onclick="installApp()" class="hidden px-3 py-2.5 rounded-lg text-xs sm:text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap">מסך הבית</button>
+          <button type="button" onclick="logout()" class="px-4 py-2.5 rounded-lg text-sm bg-red-600 hover:bg-red-700 font-bold whitespace-nowrap">יציאה</button>
+        </div>
       </div>
       <div class="relative z-10 border-t border-white/15 bg-[#172554]">
         <nav class="max-w-6xl mx-auto px-4 py-3 flex flex-nowrap items-center gap-2.5 overflow-x-auto no-scrollbar">
@@ -134,21 +151,7 @@
       </section>
 
       <section id="tab-view-kids" class="hidden space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-2xl font-extrabold text-blue-950">מעקב וניהול חניכים</h2>
-          <button type="button" onclick="toggleBulkImport()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">ייבוא רשימה מרוכז</button>
-        </div>
-
-        <div id="bulk-import-box" class="hidden bg-white p-4 rounded-2xl border border-indigo-200 space-y-3">
-          <div class="text-sm font-bold text-blue-950">הדבק רשימת חניכים (שורה לכל חניך: <span class="font-normal text-slate-600">שכבה, שם</span> או רק <span class="font-normal text-slate-600">שם</span> אם נבחרה שכבה למעלה; אופציונלי: <span class="font-normal text-slate-600">לא פעיל</span> בסוף)</div>
-          <textarea id="bulk-import-text" rows="6" placeholder="דוגמה:&#10;ז', דני כהן&#10;ז', נועה לוי, לא פעיל&#10;ח', יואב מזרחי" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea>
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="bulk-default-inactive"> סמן מיובאים כלא פעילים</label>
-            <button type="button" onclick="runBulkImport()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">ייבא רשימה</button>
-            <span id="bulk-import-status" class="text-xs font-bold text-emerald-700"></span>
-          </div>
-        </div>
-
+        <h2 class="text-2xl font-extrabold text-blue-950">מעקב וניהול חניכים</h2>
         <div id="kids-alerts" class="space-y-2"></div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-wrap gap-2">
           <select id="k-grade" onchange="renderKidsTab()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
@@ -248,12 +251,45 @@
     const GUIDE_PASS = '1234';
     const DRAFT_KEY = 'noar_draft_v1', ROSTER_KEY = 'noar_roster_v1', ACTIVE_KEY = 'noar_active_kids_v1', SEEN_ALERTS_KEY = 'noar_seen_kids_alerts_v1', GUIDE_NAME_KEY = 'noar_guide';
 
-    // אופציונלי: הזן כאן רשימה התחלתית גדולה ישירות בקוד, לדוגמה:
-    // const SEED_ROSTER = { "ז'": ["דני כהן", "נועה לוי"], "ח'": ["יואב מזרחי"] };
-    const SEED_ROSTER = {};
-
     let role = null, currentAdminName = '', currentAdminPass = '', roster = [], records = [], groupsMap = {}, repSeq = 0;
     let editRow = null, editStatus = 'נוכח', isSubmitting = false, alertsOnly = false, inactiveExpanded = false;
+    let deferredInstallPrompt = null;
+
+    const isStandaloneMode = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    function refreshInstallUi() {
+      const hidden = isStandaloneMode();
+      const box = document.getElementById('install-box');
+      const hdrBtn = document.getElementById('header-install-btn');
+      if (box) box.classList.toggle('hidden', hidden);
+      if (hdrBtn) hdrBtn.classList.toggle('hidden', hidden || !deferredInstallPrompt);
+    }
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      refreshInstallUi();
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      refreshInstallUi();
+    });
+    async function installApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice.catch(() => {});
+        deferredInstallPrompt = null;
+        refreshInstallUi();
+        return;
+      }
+      const hint = document.getElementById('install-hint');
+      if (hint) hint.classList.toggle('hidden');
+      else alert('באייפון: שתף ← הוסף אל מסך הבית. באנדרואיד: תפריט (⋮) ← התקן אפליקציה.');
+    }
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('service-worker.js').catch(() => {});
+      });
+    }
+    refreshInstallUi();
 
     const todayISO = () => {
       const n = new Date();
@@ -425,22 +461,10 @@
       setCustomRoster(custom);
     }
 
-    function applySeedAndRosterOverrides(list) {
+    function applyRosterOverridesToRecords(list) {
       const custom = getCustomRoster();
       const out = list.map(r => ({ ...r }));
       const todayStr = todayISO().split('-').reverse().join('/');
-
-      Object.entries(SEED_ROSTER || {}).forEach(([g, names]) => {
-        const grade = normGrade(g);
-        (names || []).forEach(rawName => {
-          const name = normName(rawName);
-          if (!grade || !name) return;
-          const exists = out.some(r => normKey(r.grade, r.student) === normKey(grade, name) && r.status === 'רישום');
-          if (!exists) {
-            out.push({ date: todayStr, time: '', grade, guide: 'קוד', student: name, status: 'רישום', activityType: 'רישום חניך', notes: '[רשימה קבועה]' });
-          }
-        });
-      });
 
       Object.entries(custom).forEach(([g, ov]) => {
         const added = (ov?.added || []).map(normName).filter(Boolean);
@@ -482,7 +506,6 @@
       const hidden = box.classList.toggle('hidden');
       document.getElementById('charts-arrow').textContent = hidden ? '▼' : '▲';
     }
-    function toggleBulkImport() { document.getElementById('bulk-import-box').classList.toggle('hidden'); }
     function toggleInactiveKids() {
       inactiveExpanded = !inactiveExpanded;
       document.getElementById('inactive-kids-panel').classList.toggle('hidden', !inactiveExpanded);
@@ -563,6 +586,7 @@
         document.getElementById('pass-input').value = '';
         document.getElementById('login-screen').classList.add('hidden');
         document.getElementById('app-screen').classList.remove('hidden');
+        refreshInstallUi();
         document.getElementById('role-label').textContent = role === 'admin' ? `${currentAdminName} · צוות בוגר` : 'מדריך';
         document.getElementById('btn-dash').classList.toggle('hidden', role !== 'admin');
         document.getElementById('btn-grades').classList.toggle('hidden', role !== 'admin');
@@ -586,7 +610,7 @@
       }
     }
 
-    function logout() { role = null; currentAdminName = ''; currentAdminPass = ''; document.getElementById('app-screen').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); }
+    function logout() { role = null; currentAdminName = ''; currentAdminPass = ''; document.getElementById('app-screen').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); refreshInstallUi(); }
     function showTab(t) {
       syncTodayDate(false);
       hideFormMsg();
@@ -610,7 +634,7 @@
         if (!res.ok) return;
         const data = await res.json();
         if (!Array.isArray(data)) return;
-        records = applySeedAndRosterOverrides(data);
+        records = applyRosterOverridesToRecords(data);
         updateKidsBadge();
         if (!document.getElementById('tab-view-form').classList.contains('hidden') && document.getElementById('grade-select').value) {
           loadRoster();
@@ -629,7 +653,6 @@
       const ov = custom[grade] || { added: [], removed: [], ts: {} };
       const removed = new Set((ov.removed || []).map(normName).filter(Boolean));
       const added = new Set((ov.added || []).map(normName).filter(Boolean));
-      const seeded = new Set((SEED_ROSTER?.[grade] || []).map(normName).filter(Boolean));
 
       const latestActionByKid = new Map();
       records.forEach((r, idx) => {
@@ -657,7 +680,7 @@
         )
         .map(r => normName(r.student));
 
-      const all = [...new Set([...fromSheet, ...seeded, ...added])]
+      const all = [...new Set([...fromSheet, ...added])]
         .filter(name => name && !removed.has(name))
         .sort((a, b) => a.localeCompare(b, 'he'));
 
@@ -972,44 +995,6 @@
       await syncRosterAction(g, n, active ? 'פעיל' : 'לא פעיל', active ? '[סטטוס: פעיל]' : '[סטטוס: לא פעיל]');
     }
 
-    async function runBulkImport() {
-      if (role !== 'admin') return;
-      const fallbackGrade = normGrade(document.getElementById('k-grade').value);
-      const defaultInactive = document.getElementById('bulk-default-inactive').checked;
-      const lines = (document.getElementById('bulk-import-text').value || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const validGrades = new Set(["ד'","ה'","ו'","ז'","ח'","ט'","י'",'י"א','י"ב']);
-      let addedCount = 0;
-      const recsToSend = [];
-
-      lines.forEach(line => {
-        const parts = line.split(/[,\t]/).map(p => p.trim()).filter(Boolean);
-        let grade = fallbackGrade, name = '', inactive = defaultInactive;
-        if (parts.length >= 2 && validGrades.has(normGrade(parts[0]))) {
-          grade = normGrade(parts[0]);
-          name = normName(parts[1]);
-          if (parts[2] && /לא\s*פעי/.test(parts[2])) inactive = true;
-        } else {
-          name = normName(parts[0]);
-          if (parts[1] && /לא\s*פעי/.test(parts[1])) inactive = true;
-        }
-        if (!grade || !name) return;
-        markRosterAdded(grade, name);
-        setKidActiveLocal(grade, name, !inactive);
-        addedCount++;
-        const date = new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' });
-        const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
-        recsToSend.push({ date, time, grade, guide: currentAdminName || 'צוות בוגר', student: name, status: 'רישום', activityType: 'רישום חניך', notes: '[ייבוא מרוכז]' });
-        recsToSend.push({ date, time, grade, guide: currentAdminName || 'צוות בוגר', student: name, status: inactive ? 'לא פעיל' : 'פעיל', activityType: 'רישום חניך', notes: inactive ? '[סטטוס: לא פעיל]' : '[סטטוס: פעיל]' });
-      });
-
-      if (!addedCount) return alert('לא נמצאו שורות תקינות לייבוא (בחר שכבה או כתוב שכבה, שם).');
-      records = [...records, ...recsToSend];
-      document.getElementById('bulk-import-text').value = '';
-      document.getElementById('bulk-import-status').textContent = `יובאו ${addedCount} חניכים.`;
-      renderKidsTab();
-      await postToSheet({ action: 'rosterSync', adminPassword: currentAdminPass, actorName: currentAdminName || 'צוות בוגר', records: recsToSend });
-    }
-
     async function addRosterKidFromAdmin() {
       if (role !== 'admin') return;
       const g = normGrade(document.getElementById('k-grade').value), name = normName(document.getElementById('k-add-name').value);
@@ -1047,7 +1032,7 @@
                 : `<button type="button" onclick="setKidActiveStatus('${esc(x.g)}','${esc(x.name)}',true)" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">הפוך לפעיל</button>`
               }
               <button type="button" onclick="document.getElementById('kh-${isActiveSection?'a':'i'}-${idx}').classList.toggle('hidden')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">10 אחרונים ▼</button>
-              <button type="button" onclick="removeRosterKidFromAdmin('${esc(x.g)}','${esc(x.name)}')" class="px-2 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold">הסר</button>
+              <button type="button" onclick="removeRosterKidFromAdmin('${esc(x.g)}','${esc(x.name)}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold">הסר</button>
             </div>
           </div>
           <div id="kh-${isActiveSection?'a':'i'}-${idx}" class="hidden border-t bg-slate-50 p-3 text-xs space-y-1.5">
