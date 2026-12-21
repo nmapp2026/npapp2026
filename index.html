@@ -127,11 +127,8 @@
 
       <section id="tab-view-mine" class="hidden space-y-4">
         <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-2xl font-extrabold text-blue-950">עריכת דיווח מהיום</h2>
-            <p class="text-xs text-slate-500 mt-0.5">מוצגים רק דיווחים מהתאריך של היום שלא בוצעו על ידי צוות בוגר</p>
-          </div>
-          <button type="button" onclick="loadAll(true)" class="px-4 py-2 round}ed-xl bg-blue-900 text-white text-sm font-bold">רענן</button>
+          <h2 class="text-2xl font-extrabold text-blue-950">עריכת דיווח מהיום</h2>
+          <button type="button" onclick="loadAll(true)" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-sm font-bold">רענן</button>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 flex gap-3 items-center">
           <label class="text-sm font-bold">שם מדריך (אופציונלי):</label>
@@ -228,7 +225,14 @@
         </div>
 
         <div id="dash-att" class="space-y-3"></div>
-        <div id="dash-adm" class="space-y-3 pt-4 border-t"></div>
+
+        <div class="bg-white rounded-2xl border border-slate-300 overflow-hidden mt-4">
+          <button type="button" onclick="toggleAdminActions()" class="w-full px-4 py-3.5 flex items-center justify-between text-right font-extrabold text-slate-800 hover:bg-slate-50">
+            <span>פירוט — פעולות צוות בוגר (<span id="dash-adm-count">0</span>)</span>
+            <span id="dash-adm-arrow">▼</span>
+          </button>
+          <div id="dash-adm" class="hidden border-t bg-slate-50 p-3 space-y-3"></div>
+        </div>
       </section>
     </main>
   </div>
@@ -537,6 +541,11 @@
       inactiveExpanded = !inactiveExpanded;
       document.getElementById('inactive-kids-panel').classList.toggle('hidden', !inactiveExpanded);
       document.getElementById('inactive-kids-arrow').textContent = inactiveExpanded ? '▲' : '▼';
+    }
+    function toggleAdminActions() {
+      const panel = document.getElementById('dash-adm');
+      const hidden = panel.classList.toggle('hidden');
+      document.getElementById('dash-adm-arrow').textContent = hidden ? '▼' : '▲';
     }
 
     function saveDraft() {
@@ -920,7 +929,7 @@
       const list = q ? base.filter(r => String(r.guide || '').toLowerCase().includes(q)) : base;
       document.getElementById('mine-list').innerHTML = list.length
         ? groupByReport(list).map(g => cardHtml(g,'guide')).join('')
-        : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">אין דיווחים מהיום הניתנים לעריכה (דיווחים של צוות בוגר או מימים קודמים מוסתרים).</div>';
+        : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">אין דיווחים מהיום הניתנים לעריכה.</div>';
     }
 
     function renderGradesTab() {
@@ -1016,7 +1025,13 @@
         <div class="bg-white p-4 rounded-2xl border space-y-2"><div class="font-bold text-sm">ממוצע נוכחות לפי יום קבוע (פעילים)</div>${regularDays.length ? regularDays.map(([lbl,pct]) => `<div class="text-xs flex items-center gap-2"><span class="w-12">${lbl}</span><div class="flex-1 bg-slate-100 h-3 rounded overflow-hidden"><div class="bg-blue-700 h-full" style="width:${pct}%"></div></div><span>${pct}%</span></div>`).join('') : '<div class="text-xs text-slate-400">אין עדיין מספיק דיווחים קבועים (נדרשים לפחות 2 דיווחים ביום).</div>'}</div>`;
 
       document.getElementById('dash-att').innerHTML = groupByReport(att).map(g => cardHtml(g,'admin')).join('');
-      document.getElementById('dash-adm').innerHTML = groupByReport(adm).map(g => cardHtml(g,'admin')).join('');
+
+      const admGroups = groupByReport(adm);
+      document.getElementById('dash-adm-count').textContent = admGroups.length;
+      document.getElementById('dash-adm').innerHTML = admGroups.length
+        ? admGroups.map(g => cardHtml(g,'admin')).join('')
+        : '<div class="text-center text-slate-400 text-sm py-3">אין פעולות צוות בוגר להצגה.</div>';
+
       updateKidsBadge();
     }
 
