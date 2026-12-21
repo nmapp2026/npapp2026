@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-title" content="נוער מרחביה">
   <title>נוער מרחביה - דיווח נוכחות</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="icon-512.jpg">
-  <link rel="icon" type="image/jpeg" href="icon-512.jpg">
+  <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.jpg?v=2">
+  <link rel="icon" type="image/jpeg" sizes="512x512" href="./icon-512.jpg?v=2">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -131,8 +131,8 @@
           <button type="button" onclick="loadAll(true)" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-sm font-bold">רענן</button>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 flex gap-3 items-center">
-          <label class="text-sm font-bold">שם מדריך (אופציונלי):</label>
-          <input type="text" id="mine-filter" oninput="renderMine()" placeholder="סינון לפי שם מדריך..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
+          <label class="text-sm font-bold">שם מדריך:</label>
+          <input type="text" id="mine-filter" oninput="renderMine()" placeholder="הזן שם מדריך מדויק..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
         <div id="mine-list" class="space-y-3"></div>
       </section>
@@ -256,7 +256,7 @@
 
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwNCozGwgo3Wqztgc3lSLrz5m75SfQHh3rOnD7ep9s3Y1lqhUVLQMZKbUjT3oxgaaxJVQ/exec';
-    const GUIDE_PASS = 'פיזיוא1';
+    const GUIDE_PASS = '1234';
     const DRAFT_KEY = 'noar_draft_v1', ROSTER_KEY = 'noar_roster_v1', ACTIVE_KEY = 'noar_active_kids_v1', SEEN_ALERTS_KEY = 'noar_seen_kids_alerts_v1', GUIDE_NAME_KEY = 'noar_guide';
     const ADMIN_NAMES_KEY = 'noar_admin_names_v1';
 
@@ -924,12 +924,21 @@
 
     function renderMine() {
       const today = todayISO();
-      const q = document.getElementById('mine-filter').value.trim().toLowerCase();
-      const base = records.filter(r => !isAdminAction(r) && toISO(r.date) === today && !isAdminAuthor(r.guide));
-      const list = q ? base.filter(r => String(r.guide || '').toLowerCase().includes(q)) : base;
-      document.getElementById('mine-list').innerHTML = list.length
+      const q = normName(document.getElementById('mine-filter').value).toLowerCase();
+      const mineList = document.getElementById('mine-list');
+      if (!q) {
+        mineList.innerHTML = '<div class="bg-white p-6 rounded-2xl text-center text-slate-500 text-sm font-medium">הזן שם מדריך כדי להציג את הדיווחים מהיום.</div>';
+        return;
+      }
+      const list = records.filter(r =>
+        !isAdminAction(r) &&
+        toISO(r.date) === today &&
+        !isAdminAuthor(r.guide) &&
+        normName(r.guide).toLowerCase() === q
+      );
+      mineList.innerHTML = list.length
         ? groupByReport(list).map(g => cardHtml(g,'guide')).join('')
-        : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">אין דיווחים מהיום הניתנים לעריכה.</div>';
+        : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">לא נמצאו דיווחים מהיום על שם מדריך זה.</div>';
     }
 
     function renderGradesTab() {
