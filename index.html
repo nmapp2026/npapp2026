@@ -256,7 +256,7 @@
 
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwNCozGwgo3Wqztgc3lSLrz5m75SfQHh3rOnD7ep9s3Y1lqhUVLQMZKbUjT3oxgaaxJVQ/exec';
-    const GUIDE_PASS = '1234';
+    const GUIDE_PASS = 'פיזיוא1';
     const DRAFT_KEY = 'noar_draft_v1', ROSTER_KEY = 'noar_roster_v1', ACTIVE_KEY = 'noar_active_kids_v1', SEEN_ALERTS_KEY = 'noar_seen_kids_alerts_v1', GUIDE_NAME_KEY = 'noar_guide';
     const ADMIN_NAMES_KEY = 'noar_admin_names_v1';
 
@@ -407,7 +407,7 @@
     }
 
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const isAdminAction = r => r.activityType === 'רישום חניך' || r.status === 'רישום' || r.status === 'מחיקה' || r.status === 'לא פעיל' || r.status === 'פעיל';
+    const isAdminAction = r => r.activityType === 'רישום חניך' || r.status === 'רישום' || r.status === 'מחיקה' || r.status === 'לא פעיל' || r.status === 'פעיל' || r.status === 'עריכת דיווח';
     const isFollowUp = r => String(r.notes || '').includes('[מעקב]') && !String(r.notes || '').includes('[טופל]');
     const isKidNotify = r => String(r.notes || '').includes('[יידוע רכזת]') && !String(r.notes || '').includes('[טופל]');
     const statusBadge = st => st === 'נוכח' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : st === 'איחור' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-red-100 text-red-800 border-red-200';
@@ -1199,7 +1199,19 @@
       const target = records.find(r => Number(r.rowIndex) === Number(editRow));
       if (target) { target.status = editStatus; target.notes = notes.trim(); }
       closeModal();
-      if (role === 'admin') { renderDash(); renderGradesTab(); renderKidsTab(); } else renderMine();
+      if (role === 'admin') {
+        if (target) {
+          await syncRosterAction(
+            target.grade,
+            target.student,
+            'עריכת דיווח',
+            `[עריכה מ-${formatDateDisplay(target.date)}] סטטוס חדש: ${editStatus}${notes.trim() ? ' · ' + notes.trim() : ''}`
+          );
+        }
+        renderDash(); renderGradesTab(); renderKidsTab();
+      } else {
+        renderMine();
+      }
       if (editRow) {
         const payload = { action: 'update', rowIndex: editRow, status: editStatus, notes: notes.trim(), actorName: currentAdminName || 'מדריך' };
         if (role === 'admin') payload.adminPassword = currentAdminPass; else payload.guidePassword = GUIDE_PASS;
