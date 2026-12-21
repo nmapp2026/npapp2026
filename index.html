@@ -78,7 +78,7 @@
             <span id="kids-badge" class="hidden absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[11px] leading-[18px] text-center font-extrabold">!</span>
           </button>
           <button type="button" id="btn-form" onclick="showTab('form')" class="hidden px-4 py-2.5 rounded-lg text-sm bg-blue-800 hover:bg-blue-700 font-bold whitespace-nowrap shrink-0">טופס דיווח</button>
-          <button type="button" id="btn-mine" onclick="showTab('mine')" class="hidden px-4 py-2.5 rounded-lg text-sm bg-blue-700 hover:bg-blue-600 font-bold whitespace-nowrap shrink-0">הדיווחים שלי</button>
+          <button type="button" id="btn-mine" onclick="showTab('mine')" class="hidden px-4 py-2.5 rounded-lg text-sm bg-blue-700 hover:bg-blue-600 font-bold whitespace-nowrap shrink-0">עריכת דיווח מהיום</button>
         </nav>
       </div>
     </header>
@@ -96,6 +96,7 @@
           <select id="activity-type" onchange="toggleOther();saveDraft()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
             <option value="השומר הצעיר">השומר הצעיר</option>
             <option value="פעילות החינוך הבלתי פורמלי">פעילות החינוך הבלתי פורמלי</option>
+            <option value="מרחבצ'יק">מרחבצ'יק</option>
             <option value="קבלת שבת">קבלת שבת</option>
             <option value='פורום מד"צים'>פורום מד"צים</option>
             <option value="טיול">טיול</option>
@@ -126,12 +127,15 @@
 
       <section id="tab-view-mine" class="hidden space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-2xl font-extrabold text-blue-950">הדיווחים שלי</h2>
+          <div>
+            <h2 class="text-2xl font-extrabold text-blue-950">עריכת דיווח מהיום</h2>
+            <p class="text-xs text-slate-500 mt-0.5">מוצגים רק דיווחים מהתאריך של היום שלא בוצעו על ידי צוות בוגר</p>
+          </div>
           <button type="button" onclick="loadAll(true)" class="px-4 py-2 rounded-xl bg-blue-900 text-white text-sm font-bold">רענן</button>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200 flex gap-3 items-center">
-          <label class="text-sm font-bold">שם מדריך:</label>
-          <input type="text" id="mine-filter" oninput="renderMine()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
+          <label class="text-sm font-bold">שם מדריך (אופציונלי):</label>
+          <input type="text" id="mine-filter" oninput="renderMine()" placeholder="סינון לפי שם מדריך..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
         </div>
         <div id="mine-list" class="space-y-3"></div>
       </section>
@@ -172,7 +176,7 @@
 
         <div class="bg-white rounded-2xl border border-slate-300 overflow-hidden">
           <button type="button" onclick="toggleInactiveKids()" class="w-full px-4 py-3.5 flex items-center justify-between text-right font-extrabold text-slate-800 hover:bg-slate-50">
-            <span>פירוט — חניכים שבדרך כלל אף פעם לא באים (<span id="inactive-kids-count">0</span>)</span>
+            <span>פירוט — חניכים לא פעילים (לא נכללים בסטטיסטיקות) (<span id="inactive-kids-count">0</span>)</span>
             <span id="inactive-kids-arrow">▼</span>
           </button>
           <div id="inactive-kids-panel" class="hidden border-t bg-slate-50 p-3 space-y-2.5"></div>
@@ -193,9 +197,9 @@
         <div id="alerts-box" class="space-y-2"></div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">נוכחות כללית</div><div id="kpi-rate" class="text-3xl font-extrabold text-emerald-600">0%</div></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">נוכחות כללית (פעילים)</div><div id="kpi-rate" class="text-3xl font-extrabold text-emerald-600">0%</div></div>
           <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">דיווחים</div><div id="kpi-count" class="text-3xl font-extrabold text-blue-950">0</div></div>
-          <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">חניכים ייחודיים</div><div id="kpi-uniq" class="text-3xl font-extrabold text-indigo-700">0</div></div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">חניכים ייחודיים (פעילים)</div><div id="kpi-uniq" class="text-3xl font-extrabold text-indigo-700">0</div></div>
           <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">אירועים מיוחדים (3 ימים)</div><div id="kpi-sp" class="text-3xl font-extrabold text-amber-600">0</div></div>
         </div>
 
@@ -217,7 +221,7 @@
 
         <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
           <button type="button" id="charts-toggle" onclick="toggleCharts()" class="w-full px-4 py-3 flex items-center justify-between text-right font-extrabold text-blue-950 hover:bg-slate-50">
-            <span>גרפים וסטטיסטיקות</span>
+            <span>גרפים וסטטיסטיקות (חניכים פעילים בלבד)</span>
             <span id="charts-arrow">▼</span>
           </button>
           <div id="stats-bars" class="hidden p-4 pt-0 grid grid-cols-1 md:grid-cols-2 gap-3"></div>
@@ -250,10 +254,33 @@
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwNCozGwgo3Wqztgc3lSLrz5m75SfQHh3rOnD7ep9s3Y1lqhUVLQMZKbUjT3oxgaaxJVQ/exec';
     const GUIDE_PASS = '1234';
     const DRAFT_KEY = 'noar_draft_v1', ROSTER_KEY = 'noar_roster_v1', ACTIVE_KEY = 'noar_active_kids_v1', SEEN_ALERTS_KEY = 'noar_seen_kids_alerts_v1', GUIDE_NAME_KEY = 'noar_guide';
+    const ADMIN_NAMES_KEY = 'noar_admin_names_v1';
 
     let role = null, currentAdminName = '', currentAdminPass = '', roster = [], records = [], groupsMap = {}, repSeq = 0;
     let editRow = null, editStatus = 'נוכח', isSubmitting = false, alertsOnly = false, inactiveExpanded = false;
     let deferredInstallPrompt = null;
+
+    function getKnownAdmins() {
+      try {
+        const list = JSON.parse(localStorage.getItem(ADMIN_NAMES_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch { return []; }
+    }
+    function rememberAdminName(name) {
+      const n = normName(name);
+      if (!n) return;
+      const list = getKnownAdmins();
+      if (!list.includes(n)) {
+        list.push(n);
+        localStorage.setItem(ADMIN_NAMES_KEY, JSON.stringify(list));
+      }
+    }
+    function isAdminAuthor(guideName) {
+      const g = normName(guideName);
+      if (!g) return false;
+      if (g === 'צוות בוגר' || g === 'מקומי' || g.includes('צוות בוגר')) return true;
+      return getKnownAdmins().includes(g);
+    }
 
     function refreshInstallUi() {
       const box = document.getElementById('install-box');
@@ -358,12 +385,14 @@
       if (todayISO() !== lastKnownToday) {
         syncTodayDate(true);
         if (role === 'admin') renderDash();
+        else if (role === 'guide') renderMine();
       }
     }, 30000);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && todayISO() !== lastKnownToday) {
         syncTodayDate(true);
         if (role === 'admin') renderDash();
+        else if (role === 'guide') renderMine();
       }
     });
 
@@ -540,7 +569,7 @@
     function clearDraft() { localStorage.removeItem(DRAFT_KEY); roster = []; renderRoster(); syncTodayDate(true); hideFormMsg(); }
 
     function getMissing3WeeksList() {
-      const att = records.filter(r => !isAdminAction(r));
+      const att = records.filter(r => !isAdminAction(r) && isKidActive(r.grade, r.student));
       const since = new Date(Date.now() - 21*86400000).toISOString().split('T')[0];
       const gradeWeeks = {};
       att.forEach(r => { const iso = toISO(r.date); const g = normGrade(r.grade); if (iso && iso >= since && g) (gradeWeeks[g] = gradeWeeks[g] || new Set()).add(weekKey(iso)); });
@@ -548,11 +577,10 @@
       att.forEach(r => {
         if (!r.student) return;
         const g = normGrade(r.grade), name = normName(r.student);
-        if (!isKidActive(g, name)) return;
         const k = normKey(g, name);
         const o = map[k] || { name, grade: g, recentPresent: 0 };
         const iso = toISO(r.date);
-        if (r.status === 'נוכח' && iso >= since) o.recentPresent++;
+        if ((r.status === 'נוכח' || r.status === 'איחור') && iso >= since) o.recentPresent++;
         map[k] = o;
       });
       return Object.values(map).filter(x => (gradeWeeks[x.grade]?.size || 0) >= 3 && x.recentPresent === 0);
@@ -579,6 +607,7 @@
           const data = await res.json();
           if (!data.ok || !data.name) return errEl.classList.remove('hidden');
           role = 'admin'; currentAdminName = data.name; currentAdminPass = p;
+          rememberAdminName(data.name);
         }
 
         document.getElementById('pass-input').value = '';
@@ -707,7 +736,7 @@
       const attended = present + late;
       const mainEl = document.getElementById('counter-main');
       const brEl = document.getElementById('counter-breakdown');
-      if (mainEl) mainEl.textContent = `${attended} / ${total} הגיעו`;
+      if (mainEl) mainEl.textContent = `הגיעו: ${attended} / ${total} (כולל איחורים)`;
       if (brEl) brEl.textContent = `נוכח: ${present} · איחור: ${late} · חסר: ${absent}`;
     }
     function renderRoster() {
@@ -779,7 +808,7 @@
         const dIso = toISO(r.date);
         const tNorm = formatTimeDisplay(r.time);
         const k = `${dIso}|${tNorm}|${normGrade(r.grade)}|${r.guide}|${r.activityType}`;
-        (m[k] = m[k] || { date: formatDateDisplay(r.date), time: tNorm, grade: r.grade, guide: r.guide, activityType: r.activityType, items: [] }).items.push(r);
+        (m[k] = m[k] || { date: formatDateDisplay(r.date), dateISO: dIso, time: tNorm, grade: r.grade, guide: r.guide, activityType: r.activityType, items: [] }).items.push(r);
       });
       return Object.values(m).reverse();
     }
@@ -795,10 +824,11 @@
     function shareReportWa(id) {
       const g = groupsMap[id]; if (!g) return alert('לא נמצא דיווח לשיתוף.');
       const act = g.activityType || 'לא צוין';
-      const present = g.items.filter(x => x.status === 'נוכח').map(x => x.student);
-      const late = g.items.filter(x => x.status === 'איחור').map(x => x.student);
-      const pRate = g.items.length ? Math.round(present.length / g.items.length * 100) : 0;
-      const lines = [`קן מרחביה · שכבה ${g.grade}`, `${act} · ${g.date} (${g.guide})`, `נוכחים (${present.length}/${g.items.length} · ${pRate}%): ${present.join(', ') || '—'}`];
+      const activeItems = g.items.filter(x => isKidActive(x.grade, x.student));
+      const present = activeItems.filter(x => x.status === 'נוכח').map(x => x.student);
+      const late = activeItems.filter(x => x.status === 'איחור').map(x => x.student);
+      const pRate = activeItems.length ? Math.round((present.length + late.length) / activeItems.length * 100) : 0;
+      const lines = [`קן מרחביה · שכבה ${g.grade}`, `${act} · ${g.date} (${g.guide})`, `נוכחים (${present.length + late.length}/${activeItems.length} · ${pRate}%): ${[...present, ...late].join(', ') || '—'}`];
       if (late.length) lines.push(`איחרו: ${late.join(', ')}`);
       const text = lines.join('\n');
       const win = window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
@@ -816,8 +846,12 @@
       const isGuideMine = mode === 'guide';
       const canDelete = mode === 'admin';
       const act = g.activityType || 'לא צוין';
-      const tot = g.items.length, p = g.items.filter(x => x.status === 'נוכח').length, l = g.items.filter(x => x.status === 'איחור').length, a = g.items.filter(x => x.status === 'חסר').length;
-      const pRate = tot ? Math.round(p / tot * 100) : 0, aRate = tot ? Math.round(a / tot * 100) : 0;
+      const activeItems = g.items.filter(x => isKidActive(x.grade, x.student));
+      const tot = activeItems.length;
+      const p = activeItems.filter(x => x.status === 'נוכח').length;
+      const l = activeItems.filter(x => x.status === 'איחור').length;
+      const a = activeItems.filter(x => x.status === 'חסר').length;
+      const pRate = tot ? Math.round((p + l) / tot * 100) : 0, aRate = tot ? Math.round(a / tot * 100) : 0;
       const hasNotify = g.items.some(isKidNotify);
       return `
         <div class="bg-white rounded-2xl border ${!isGuideMine && hasNotify ? 'border-amber-400' : 'border-slate-200'} shadow-sm overflow-hidden">
@@ -829,13 +863,13 @@
                 ${!isGuideMine && hasNotify ? '<span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">ליידוע צוות בוגר</span>' : ''}
                 <span class="text-xs sm:text-sm text-slate-500">${esc(g.date)}${g.time ? ` • ${esc(g.time)}` : ''}</span>
               </div>
-              <div class="text-xs sm:text-sm text-slate-700">מדריך: <b>${esc(g.guide)}</b>${!isGuideMine ? ` • סה"כ ${tot} (${p} נוכח, ${l} איחור, ${a} חסר)` : ''}</div>
+              <div class="text-xs sm:text-sm text-slate-700">מדריך: <b>${esc(g.guide)}</b>${!isGuideMine ? ` • פעילים: ${tot} (${p} נוכח, ${l} איחור, ${a} חסר)` : ''}</div>
               ${!isGuideMine ? `<div class="flex flex-wrap gap-1.5 pt-0.5"><span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">נוכחות: ${pRate}%</span><span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-bold">חיסור: ${aRate}%</span></div>` : ''}
             </div>
             <div class="flex flex-wrap gap-1.5">
               ${!isGuideMine ? `<button type="button" data-action="wa" data-rep-id="${id}" class="px-3 py-1.5 rounded-xl bg-green-600 text-white text-xs font-bold">ווצאפ</button><button type="button" data-action="pdf" data-rep-id="${id}" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">PDF</button>` : ''}
               ${canDelete ? `<button type="button" data-action="del" data-rep-id="${id}" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-700 text-xs font-bold border border-red-200">מחק</button>` : ''}
-              <button type="button" data-action="det" data-rep-id="${id}" data-rep-det-btn="${id}" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">פירוט ▼</button>
+              <button type="button" data-action="det" data-rep-id="${id}" data-rep-det-btn="${id}" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">עריכה/פירוט ▼</button>
             </div>
           </div>
           <div id="det-${id}" class="hidden border-t p-3 bg-slate-50 space-y-2">
@@ -849,12 +883,13 @@
               <div class="bg-white p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
                 <div class="flex flex-wrap items-center gap-2">
                   <b>${esc(r.student)}</b>
+                  ${!isKidActive(r.grade, r.student) ? '<span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-bold">לא פעיל</span>' : ''}
                   <span class="text-xs px-2 py-0.5 rounded-full border font-bold ${statusBadge(r.status)}">${esc(r.status)}</span>
                   ${!isGuideMine && isKidNotify(r) ? '<span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full font-bold">ליידוע צוות בוגר</span>' : ''}
                   <span class="text-xs text-slate-500">${esc(r.notes)}</span>
                 </div>
                 <div class="flex gap-1.5">
-                  ${canDelete && isKidNotify(r) ? `<button type="button" onclick="markHandled(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button>` : ''}
+                  ${canDelete && isKidNotify(r) ? `<button type="button" data-action="handled" data-row="${Number(r.rowIndex)||0}" data-notes="${esc(r.notes)}" class="px-2 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button>` : ''}
                   <button type="button" class="edit-btn px-2 py-1 rounded bg-blue-50 text-blue-700 text-xs font-bold" data-row="${esc(r.rowIndex)}" data-status="${esc(r.status)}" data-notes="${esc(r.notes)}" data-name="${esc(r.student)}">ערוך</button>
                 </div>
               </div>`).join('')}
@@ -879,35 +914,42 @@
     }
 
     function renderMine() {
+      const today = todayISO();
       const q = document.getElementById('mine-filter').value.trim().toLowerCase();
-      const base = records.filter(r => !isAdminAction(r));
+      const base = records.filter(r => !isAdminAction(r) && toISO(r.date) === today && !isAdminAuthor(r.guide));
       const list = q ? base.filter(r => String(r.guide || '').toLowerCase().includes(q)) : base;
-      document.getElementById('mine-list').innerHTML = list.length ? groupByReport(list).map(g => cardHtml(g,'guide')).join('') : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">אין דיווחים.</div>';
+      document.getElementById('mine-list').innerHTML = list.length
+        ? groupByReport(list).map(g => cardHtml(g,'guide')).join('')
+        : '<div class="bg-white p-6 rounded-2xl text-center text-slate-400 text-sm">אין דיווחים מהיום הניתנים לעריכה (דיווחים של צוות בוגר או מימים קודמים מוסתרים).</div>';
     }
 
     function renderGradesTab() {
       const g = normGrade(document.getElementById('g-select').value);
-      const att = records.filter(r => !isAdminAction(r) && normGrade(r.grade) === g);
-      const groups = groupByReport(att);
-      const p = att.filter(r => r.status === 'נוכח').length;
-      const pct = att.length ? Math.round(p / att.length * 100) : 0;
-      const uniq = new Set(att.filter(r => r.status === 'נוכח').map(r => normName(r.student))).size;
+      const attAll = records.filter(r => !isAdminAction(r) && normGrade(r.grade) === g);
+      const attActive = attAll.filter(r => isKidActive(r.grade, r.student));
+      const groups = groupByReport(attAll);
+      const p = attActive.filter(r => r.status === 'נוכח' || r.status === 'איחור').length;
+      const pct = attActive.length ? Math.round(p / attActive.length * 100) : 0;
+      const uniq = new Set(attActive.filter(r => r.status === 'נוכח' || r.status === 'איחור').map(r => normName(r.student))).size;
 
       const dayNames = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'], dayStats = {};
       groups.forEach(rep => {
         const iso = toISO(rep.date); if (!iso) return;
-        const d = new Date(iso + 'T12:00:00').getDay(), tot = rep.items.length, pres = rep.items.filter(x => x.status === 'נוכח').length;
-        const o = dayStats[d] || { reports: 0, sumPct: 0 }; o.reports++; o.sumPct += tot ? (pres / tot * 100) : 0; dayStats[d] = o;
+        const activeItems = rep.items.filter(x => isKidActive(x.grade, x.student));
+        if (!activeItems.length) return;
+        const d = new Date(iso + 'T12:00:00').getDay();
+        const pres = activeItems.filter(x => x.status === 'נוכח' || x.status === 'איחור').length;
+        const o = dayStats[d] || { reports: 0, sumPct: 0 }; o.reports++; o.sumPct += (pres / activeItems.length * 100); dayStats[d] = o;
       });
       const regularDays = Object.entries(dayStats).filter(([,v]) => v.reports >= 2).map(([d,v]) => [dayNames[d], Math.round(v.sumPct / v.reports)]);
 
       const byType = {};
-      att.forEach(r => { (byType[r.activityType] = byType[r.activityType] || {t:0,p:0}).t++; if (r.status === 'נוכח') byType[r.activityType].p++; });
+      attActive.forEach(r => { (byType[r.activityType] = byType[r.activityType] || {t:0,p:0}).t++; if (r.status === 'נוכח' || r.status === 'איחור') byType[r.activityType].p++; });
 
       document.getElementById('g-kpis').innerHTML = `
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">נוכחות שכבה</div><div class="text-3xl font-extrabold text-emerald-600">${pct}%</div></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">נוכחות שכבה (פעילים)</div><div class="text-3xl font-extrabold text-emerald-600">${pct}%</div></div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">דיווחים</div><div class="text-3xl font-extrabold text-blue-950">${groups.length}</div></div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">חניכים ייחודיים</div><div class="text-3xl font-extrabold text-indigo-700">${uniq}</div></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">חניכים ייחודיים (פעילים)</div><div class="text-3xl font-extrabold text-indigo-700">${uniq}</div></div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200"><div class="text-xs text-slate-500">פעילים ברשימה</div><div class="text-3xl font-extrabold text-slate-800">${getGradeRosterNames(g, false).length}</div></div>`;
 
       document.getElementById('g-charts').innerHTML = `
@@ -930,7 +972,7 @@
       const reportedToday = new Set(att.filter(r => toISO(r.date) === today).map(r => normGrade(r.grade)));
       document.getElementById('missing-day-bar').innerHTML = `<span class="font-bold text-blue-950">סטטוס היום:</span>` + activeGrades.map(g => reportedToday.has(g)
         ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs">${esc(g)}: דווח ✓</span>`
-        : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-xs">${esc(g)}: טרם דווח ⏳ <button type="button" onclick="remindGradeWa('${esc(g)}')" class="underline text-green-700">ווצאפ</button></span>`
+        : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-xs">${esc(g)}: טרם דווח ⏳ <button type="button" data-action="remind-wa" data-grade="${esc(g)}" class="underline text-green-700">ווצאפ</button></span>`
       ).join('');
     }
 
@@ -940,10 +982,11 @@
       const gF = normGrade(document.getElementById('f-grade').value), sF = document.getElementById('f-search').value.trim().toLowerCase();
       const filt = records.filter(r => inRange(r, range, month, exactDate) && (!gF || normGrade(r.grade) === gF) && (!sF || `${r.student} ${r.guide} ${r.notes} ${r.activityType}`.toLowerCase().includes(sF)) && (!alertsOnly || isFollowUp(r) || isKidNotify(r)));
       const att = filt.filter(r => !isAdminAction(r)), adm = filt.filter(r => isAdminAction(r));
-      const p = att.filter(r => r.status === 'נוכח').length;
-      document.getElementById('kpi-rate').textContent = (att.length ? Math.round(p/att.length*100) : 0) + '%';
+      const attActive = att.filter(r => isKidActive(r.grade, r.student));
+      const p = attActive.filter(r => r.status === 'נוכח' || r.status === 'איחור').length;
+      document.getElementById('kpi-rate').textContent = (attActive.length ? Math.round(p/attActive.length*100) : 0) + '%';
       document.getElementById('kpi-count').textContent = groupByReport(att).length;
-      document.getElementById('kpi-uniq').textContent = new Set(att.filter(r => r.status === 'נוכח').map(r => normName(r.student))).size;
+      document.getElementById('kpi-uniq').textContent = new Set(attActive.filter(r => r.status === 'נוכח' || r.status === 'איחור').map(r => normName(r.student))).size;
 
       const cutoff3d = new Date(Date.now() - 3*86400000).toISOString().split('T')[0];
       const spRecent = records.filter(r => !isAdminAction(r) && String(r.notes||'').includes('[מיוחד:') && toISO(r.date) >= cutoff3d).length;
@@ -951,23 +994,26 @@
 
       const follow = records.filter(isFollowUp), notifyKids = records.filter(isKidNotify);
       document.getElementById('alerts-box').innerHTML = [
-        ...notifyKids.map(r => `<div class="p-3 rounded-xl bg-red-50 border border-red-300 flex items-center justify-between text-sm"><div><b>ליידוע צוות בוגר (${esc(r.grade)} · ${esc(formatDateDisplay(r.date))}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" onclick="markHandled(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`),
-        ...follow.map(r => `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between text-sm"><div><b>מעקב (${esc(r.grade)} · ${esc(formatDateDisplay(r.date))}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" onclick="markHandled(${Number(r.rowIndex)||0},'${esc(r.notes)}')" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`)
+        ...notifyKids.map(r => `<div class="p-3 rounded-xl bg-red-50 border border-red-300 flex items-center justify-between text-sm"><div><b>ליידוע צוות בוגר (${esc(r.grade)} · ${esc(formatDateDisplay(r.date))}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" data-action="handled" data-row="${Number(r.rowIndex)||0}" data-notes="${esc(r.notes)}" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`),
+        ...follow.map(r => `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between text-sm"><div><b>מעקב (${esc(r.grade)} · ${esc(formatDateDisplay(r.date))}):</b> ${esc(r.student)} — ${esc(r.notes)}</div><button type="button" data-action="handled" data-row="${Number(r.rowIndex)||0}" data-notes="${esc(r.notes)}" class="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold">טופל ✓</button></div>`)
       ].join('');
 
       const byGrade = {};
-      att.forEach(r => { const g = normGrade(r.grade); (byGrade[g] = byGrade[g] || {t:0,p:0}).t++; if (r.status==='נוכח') byGrade[g].p++; });
+      attActive.forEach(r => { const g = normGrade(r.grade); (byGrade[g] = byGrade[g] || {t:0,p:0}).t++; if (r.status==='נוכח' || r.status==='איחור') byGrade[g].p++; });
       const dayNames = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'], dayStats = {};
       groupByReport(att).forEach(g => {
         const iso = toISO(g.date); if (!iso) return;
-        const d = new Date(iso + 'T12:00:00').getDay(), tot = g.items.length, pres = g.items.filter(x => x.status === 'נוכח').length;
-        const o = dayStats[d] || { reports: 0, sumPct: 0 }; o.reports++; o.sumPct += tot ? (pres / tot * 100) : 0; dayStats[d] = o;
+        const activeItems = g.items.filter(x => isKidActive(x.grade, x.student));
+        if (!activeItems.length) return;
+        const d = new Date(iso + 'T12:00:00').getDay();
+        const pres = activeItems.filter(x => x.status === 'נוכח' || x.status === 'איחור').length;
+        const o = dayStats[d] || { reports: 0, sumPct: 0 }; o.reports++; o.sumPct += (pres / activeItems.length * 100); dayStats[d] = o;
       });
       const regularDays = Object.entries(dayStats).filter(([,v]) => v.reports >= 2).map(([d,v]) => [dayNames[d], Math.round(v.sumPct / v.reports)]);
 
       document.getElementById('stats-bars').innerHTML = `
-        <div class="bg-white p-4 rounded-2xl border space-y-2"><div class="font-bold text-sm">נוכחות לפי שכבה</div>${Object.entries(byGrade).map(([g,v]) => { const pct = v.t?Math.round(v.p/v.t*100):0; return `<div class="text-xs flex items-center gap-2"><span class="w-10">${esc(g)}</span><div class="flex-1 bg-slate-100 h-3 rounded overflow-hidden"><div class="bg-emerald-600 h-full" style="width:${pct}%"></div></div><span>${pct}%</span></div>`; }).join('')}</div>
-        <div class="bg-white p-4 rounded-2xl border space-y-2"><div class="font-bold text-sm">ממוצע נוכחות לפי יום קבוע</div>${regularDays.length ? regularDays.map(([lbl,pct]) => `<div class="text-xs flex items-center gap-2"><span class="w-12">${lbl}</span><div class="flex-1 bg-slate-100 h-3 rounded overflow-hidden"><div class="bg-blue-700 h-full" style="width:${pct}%"></div></div><span>${pct}%</span></div>`).join('') : '<div class="text-xs text-slate-400">אין עדיין מספיק דיווחים קבועים (נדרשים לפחות 2 דיווחים ביום).</div>'}</div>`;
+        <div class="bg-white p-4 rounded-2xl border space-y-2"><div class="font-bold text-sm">נוכחות לפי שכבה (פעילים)</div>${Object.entries(byGrade).map(([g,v]) => { const pct = v.t?Math.round(v.p/v.t*100):0; return `<div class="text-xs flex items-center gap-2"><span class="w-10">${esc(g)}</span><div class="flex-1 bg-slate-100 h-3 rounded overflow-hidden"><div class="bg-emerald-600 h-full" style="width:${pct}%"></div></div><span>${pct}%</span></div>`; }).join('')}</div>
+        <div class="bg-white p-4 rounded-2xl border space-y-2"><div class="font-bold text-sm">ממוצע נוכחות לפי יום קבוע (פעילים)</div>${regularDays.length ? regularDays.map(([lbl,pct]) => `<div class="text-xs flex items-center gap-2"><span class="w-12">${lbl}</span><div class="flex-1 bg-slate-100 h-3 rounded overflow-hidden"><div class="bg-blue-700 h-full" style="width:${pct}%"></div></div><span>${pct}%</span></div>`).join('') : '<div class="text-xs text-slate-400">אין עדיין מספיק דיווחים קבועים (נדרשים לפחות 2 דיווחים ביום).</div>'}</div>`;
 
       document.getElementById('dash-att').innerHTML = groupByReport(att).map(g => cardHtml(g,'admin')).join('');
       document.getElementById('dash-adm').innerHTML = groupByReport(adm).map(g => cardHtml(g,'admin')).join('');
@@ -989,7 +1035,9 @@
       const g = normGrade(grade), n = normName(name);
       setKidActiveLocal(g, n, active);
       renderKidsTab();
-      if (document.getElementById('grade-select').value === g) loadRoster();
+      renderDash();
+      renderGradesTab();
+      if (normGrade(document.getElementById('grade-select').value) === g) loadRoster();
       await syncRosterAction(g, n, active ? 'פעיל' : 'לא פעיל', active ? '[סטטוס: פעיל]' : '[סטטוס: לא פעיל]');
     }
 
@@ -999,7 +1047,9 @@
       if (!g || !name) return alert('בחר שכבה והזן שם חניך.');
       markRosterAdded(g, name);
       setKidActiveLocal(g, name, true);
-      document.getElementById('k-add-name').value = ''; renderKidsTab();
+      document.getElementById('k-add-name').value = '';
+      renderKidsTab();
+      if (normGrade(document.getElementById('grade-select').value) === g) loadRoster();
       await syncRosterAction(g, name, 'רישום');
     }
     async function removeRosterKidFromAdmin(g, name) {
@@ -1008,6 +1058,9 @@
       if (!confirm(`להסיר את ${cleanName} מרשימת השכבה הקבועה?`)) return;
       markRosterRemoved(cleanGrade, cleanName);
       renderKidsTab();
+      renderDash();
+      renderGradesTab();
+      if (normGrade(document.getElementById('grade-select').value) === cleanGrade) loadRoster();
       await syncRosterAction(cleanGrade, cleanName, 'מחיקה');
     }
 
@@ -1026,11 +1079,11 @@
             <div class="flex flex-wrap items-center gap-2">
               <div class="font-bold ${pct<40?'text-red-600':'text-emerald-700'}">${pct}% (${x.present}/${x.total})</div>
               ${isActiveSection
-                ? `<button type="button" onclick="setKidActiveStatus('${esc(x.g)}','${esc(x.name)}',false)" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold border border-amber-300">סמן כלא פעיל</button>`
-                : `<button type="button" onclick="setKidActiveStatus('${esc(x.g)}','${esc(x.name)}',true)" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">הפוך לפעיל</button>`
+                ? `<button type="button" data-action="set-inactive" data-grade="${esc(x.g)}" data-name="${esc(x.name)}" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold border border-amber-300">סמן כלא פעיל</button>`
+                : `<button type="button" data-action="set-active" data-grade="${esc(x.g)}" data-name="${esc(x.name)}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">הפוך לפעיל</button>`
               }
-              <button type="button" onclick="document.getElementById('kh-${isActiveSection?'a':'i'}-${idx}').classList.toggle('hidden')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">10 אחרונים ▼</button>
-              <button type="button" onclick="removeRosterKidFromAdmin('${esc(x.g)}','${esc(x.name)}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold">הסר</button>
+              <button type="button" data-action="toggle-kh" data-target="kh-${isActiveSection?'a':'i'}-${idx}" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">10 אחרונים ▼</button>
+              <button type="button" data-action="remove-kid" data-grade="${esc(x.g)}" data-name="${esc(x.name)}" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold">הסר</button>
             </div>
           </div>
           <div id="kh-${isActiveSection?'a':'i'}-${idx}" class="hidden border-t bg-slate-50 p-3 text-xs space-y-1.5">
@@ -1058,13 +1111,13 @@
         getGradeRosterNames(g, true).forEach(name => {
           if (q && !name.toLowerCase().includes(q)) return;
           const kidRecs = att.filter(r => normGrade(r.grade) === g && normName(r.student) === name);
-          const total = kidRecs.length, present = kidRecs.filter(r => r.status === 'נוכח').length;
+          const total = kidRecs.length, present = kidRecs.filter(r => r.status === 'נוכח' || r.status === 'איחור').length;
           const recent = kidRecs.filter(r => toISO(r.date) >= cutoff30);
-          const pct30 = recent.length ? Math.round(recent.filter(r => r.status === 'נוכח').length / recent.length * 100) : 100;
+          const pct30 = recent.length ? Math.round(recent.filter(r => r.status === 'נוכח' || r.status === 'איחור').length / recent.length * 100) : 100;
           const atRisk = recent.length >= 2 && pct30 < 50;
-          const last = kidRecs.filter(r => r.status === 'נוכח').map(r => toISO(r.date)).sort().pop() || '';
+          const last = kidRecs.filter(r => r.status === 'נוכח' || r.status === 'איחור').map(r => toISO(r.date)).sort().pop() || '';
           const hasNotify = kidRecs.some(isKidNotify);
-          const last10 = kidRecs.filter(r => r.status === 'נוכח').sort((a,b) => toISO(b.date).localeCompare(toISO(a.date))).slice(0, 10);
+          const last10 = kidRecs.filter(r => r.status === 'נוכח' || r.status === 'איחור').sort((a,b) => toISO(b.date).localeCompare(toISO(a.date))).slice(0, 10);
           const row = { g, name, total, present, pct30, atRisk, last: last ? formatDateDisplay(last) : '', hasNotify, last10 };
           if (isKidActive(g, name)) activeRows.push(row); else inactiveRows.push(row);
         });
@@ -1078,14 +1131,24 @@
     }
 
     document.addEventListener('click', e => {
-      const actBtn = e.target.closest('[data-action][data-rep-id]');
-      if (actBtn) {
-        const repId = actBtn.dataset.repId;
-        const action = actBtn.dataset.action;
+      const dataBtn = e.target.closest('[data-action]');
+      if (dataBtn) {
+        const action = dataBtn.dataset.action;
+        const repId = dataBtn.dataset.repId;
         if (action === 'wa') return shareReportWa(repId);
         if (action === 'pdf') return shareReportPdf(repId);
         if (action === 'del') return delGroup(repId);
         if (action === 'det') return toggleDetails(repId);
+        if (action === 'remind-wa') return remindGradeWa(dataBtn.dataset.grade || '');
+        if (action === 'set-inactive') return setKidActiveStatus(dataBtn.dataset.grade, dataBtn.dataset.name, false);
+        if (action === 'set-active') return setKidActiveStatus(dataBtn.dataset.grade, dataBtn.dataset.name, true);
+        if (action === 'remove-kid') return removeRosterKidFromAdmin(dataBtn.dataset.grade, dataBtn.dataset.name);
+        if (action === 'handled') return markHandled(Number(dataBtn.dataset.row)||0, dataBtn.dataset.notes || '');
+        if (action === 'toggle-kh') {
+          const el = document.getElementById(dataBtn.dataset.target);
+          if (el) el.classList.toggle('hidden');
+          return;
+        }
       }
       const btn = e.target.closest('.edit-btn'); if (!btn) return;
       editRow = Number(btn.dataset.row) || 0; editStatus = btn.dataset.status || 'נוכח';
@@ -1094,6 +1157,7 @@
       document.getElementById('edit-notify').checked = String(btn.dataset.notes || '').includes('[יידוע רכזת]');
       pickStatus(editStatus); document.getElementById('edit-modal').classList.remove('hidden');
     });
+
     function pickStatus(st, el) {
       editStatus = st;
       const styles = {
@@ -1131,7 +1195,7 @@
     }
     async function markHandled(rowIndex, notes) {
       const suffix = currentAdminName ? ` (${currentAdminName})` : '';
-      const clean = notes.replace('[מעקב]', '[טופל]').replace('[יידוע רכזת]', '[טופל]') + suffix;
+      const clean = String(notes || '').replace('[מעקב]', '[טופל]').replace('[יידוע רכזת]', '[טופל]') + suffix;
       const target = records.find(r => Number(r.rowIndex) === Number(rowIndex));
       if (target) target.notes = clean;
       renderDash(); renderGradesTab(); renderKidsTab();
@@ -1167,8 +1231,8 @@
     async function exportPdfSummary() {
       const el = document.createElement('div');
       el.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;padding:32px;background:#fff;direction:rtl;font-family:Heebo,sans-serif';
-      const att = records.filter(r => !isAdminAction(r));
-      el.innerHTML = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><div style="height:48px;overflow:hidden"><img src="logo.jpg" class="logo-trim-right" style="height:48px;object-fit:contain"></div><h2 style="font-size:24px;margin:0">דוח מסכם · קן מרחביה</h2></div><div>סה"כ שורות דיווח: ${att.length}</div><div>נוכחים: ${att.filter(r=>r.status==='נוכח').length}</div>`;
+      const att = records.filter(r => !isAdminAction(r) && isKidActive(r.grade, r.student));
+      el.innerHTML = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><div style="height:48px;overflow:hidden"><img src="logo.jpg" class="logo-trim-right" style="height:48px;object-fit:contain"></div><h2 style="font-size:24px;margin:0">דוח מסכם · קן מרחביה (חניכים פעילים)</h2></div><div>סה"כ שורות דיווח: ${att.length}</div><div>נוכחים (כולל איחורים): ${att.filter(r=>r.status==='נוכח' || r.status==='איחור').length}</div>`;
       document.body.appendChild(el);
       const canvas = await html2canvas(el, { scale: 2, useCORS: true }); el.remove();
       const { jsPDF } = window.jspdf; const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
@@ -1177,12 +1241,12 @@
     }
 
     function exportMatrixCSV() {
-      const att = records.filter(r => !isAdminAction(r));
+      const att = records.filter(r => !isAdminAction(r) && isKidActive(r.grade, r.student));
       const sessions = groupByReport(att).reverse();
       const kids = [...new Set(att.map(r => normKey(r.grade, r.student)))].map(k => { const [grade, name] = k.split('|'); return { grade, name }; });
       const head = ['שם', 'שכבה', ...sessions.map(s => `${s.date} ${s.grade} ${s.activityType}`), 'סה"כ נוכחויות'];
       const rows = kids.map(k => {
-        const vals = sessions.map(s => { const hit = s.items.find(r => normKey(r.grade, r.student) === normKey(k.grade, k.name)); return hit ? (hit.status === 'נוכח' ? '1' : '0') : ''; });
+        const vals = sessions.map(s => { const hit = s.items.find(r => normKey(r.grade, r.student) === normKey(k.grade, k.name)); return hit ? ((hit.status === 'נוכח' || hit.status === 'איחור') ? '1' : '0') : ''; });
         return [k.name, k.grade, ...vals, vals.filter(v => v === '1').length];
       });
       const csv = '\uFEFF' + [head, ...rows].map(r => r.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
