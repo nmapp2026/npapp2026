@@ -1,5 +1,5 @@
-const CACHE_NAME = 'noar-merhavia-v1';
-const ASSETS = ['./', './index.html', './manifest.json', './logo.jpg'];
+const CACHE_NAME = 'noar-merhavia-v2';
+const ASSETS = ['./', './index.html', './manifest.json', './logo.jpg', './icon-512.jpg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
