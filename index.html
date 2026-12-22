@@ -27,8 +27,8 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
-  <div id="login-screen" class="min-h-[100dvh] flex items-start sm:items-center justify-center p-4 pt-8 sm:pt-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl shadow-xl p-6 sm:p-8 w-full max-w-md border border-slate-200/80">
+  <div id="login-screen" class="min-h-[100dvh] flex flex-col p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl p-6 sm:p-8 w-full max-w-md border border-slate-200/80 my-auto mx-auto">
       <div class="text-center mb-6">
         <div class="w-60 sm:w-72 mx-auto mb-3 overflow-hidden bg-white flex items-center justify-center">
           <img src="logo.jpg" alt="קן מרחביה" onerror="this.style.display='none'" class="w-full h-auto object-contain select-none logo-trim-right">
@@ -407,7 +407,7 @@
     }
 
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const isAdminAction = r => r.activityType === 'רישום חניך' || r.status === 'רישום' || r.status === 'מחיקה' || r.status === 'לא פעיל' || r.status === 'פעיל' || r.status === 'עריכת דיווח';
+    const isAdminAction = r => r.activityType === 'רישום חניך' || r.activityType === 'עריכת דיווח' || r.activityType === 'שינוי סטטוס חניך' || r.status === 'רישום' || r.status === 'מחיקה' || r.status === 'לא פעיל' || r.status === 'פעיל' || r.status === 'עריכת דיווח';
     const isFollowUp = r => String(r.notes || '').includes('[מעקב]') && !String(r.notes || '').includes('[טופל]');
     const isKidNotify = r => String(r.notes || '').includes('[יידוע רכזת]') && !String(r.notes || '').includes('[טופל]');
     const statusBadge = st => st === 'נוכח' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : st === 'איחור' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-red-100 text-red-800 border-red-200';
@@ -1047,9 +1047,14 @@
     async function syncRosterAction(grade, student, status, notes = '[רשימה קבועה]') {
       if (role !== 'admin') return;
       const cleanGrade = normGrade(grade), cleanName = normName(student);
-      const date = new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' });
+      const date = todayISO().split('-').reverse().join('/');
       const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
-      const rec = { date, time, grade: cleanGrade, guide: currentAdminName || 'צוות בוגר', student: cleanName, status, activityType: 'רישום חניך', notes };
+      const actType = status === 'עריכת דיווח'
+        ? 'עריכת דיווח'
+        : (status === 'לא פעיל' || status === 'פעיל')
+          ? 'שינוי סטטוס חניך'
+          : 'רישום חניך';
+      const rec = { date, time, grade: cleanGrade, guide: currentAdminName || 'צוות בוגר', student: cleanName, status, activityType: actType, notes };
       records = [...records, rec];
       await postToSheet({ action: 'rosterSync', adminPassword: currentAdminPass, actorName: currentAdminName || 'צוות בוגר', records: [rec] });
     }
