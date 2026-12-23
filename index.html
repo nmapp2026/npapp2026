@@ -810,6 +810,7 @@
     }
 
     async function excludeKidFromCurrentActivity(idx) {
+      if (role !== 'admin') return;
       const s = roster[idx];
       if (!s) return;
       const g = normGrade(document.getElementById('grade-select').value);
@@ -822,18 +823,8 @@
       renderRoster();
       saveDraft();
 
-      const guideName = document.getElementById('guide-name').value.trim() || currentAdminName || 'מדריך';
-      const date = todayISO().split('-').reverse().join('/');
-      const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
-      const rec = {
-        date, time, grade: g, guide: guideName, student: normName(s.name),
-        status: 'לא שייך לפעילות', activityType: 'שינוי שיוך לפעילות', notes: `[פעילות: ${actType}]`
-      };
-      records = [...records, rec];
-      const payload = { action: 'rosterSync', actorName: guideName, records: [rec] };
-      if (role === 'admin') payload.adminPassword = currentAdminPass; else payload.guidePassword = GUIDE_PASS;
-      await postToSheet(payload);
-      if (role === 'admin') renderKidsTab();
+      await syncRosterAction(g, s.name, 'לא שייך לפעילות', `[פעילות: ${actType}]`);
+      renderKidsTab();
     }
 
     async function setKidExcludedStatus(grade, name, actType, excluded) {
@@ -873,7 +864,7 @@
         <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="font-bold text-base">${esc(s.name)}</div>
-            <button type="button" onclick="excludeKidFromCurrentActivity(${i})" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold shrink-0">לא שייך לפעילות</button>
+            ${role === 'admin' ? `<button type="button" onclick="excludeKidFromCurrentActivity(${i})" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold shrink-0">לא שייך לפעילות</button>` : ''}
           </div>
           <div class="flex flex-wrap items-center gap-2">
             ${['נוכח','איחור','חסר'].map(st => `<button type="button" onclick="roster[${i}].status='${st}';renderRoster();saveDraft();pulseEl(document.getElementById('rb-${i}-${st}'))" id="rb-${i}-${st}" class="px-4 py-2 rounded-xl text-sm font-extrabold border ${s.status===st ? (st==='נוכח'?'bg-emerald-600 text-white border-emerald-600':st==='איחור'?'bg-amber-500 text-white border-amber-500':'bg-red-600 text-white border-red-600') : 'bg-white text-slate-700 border-slate-300'}">${st}</button>`).join('')}
