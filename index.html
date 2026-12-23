@@ -93,7 +93,7 @@
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <select id="activity-type" onchange="toggleOther();saveDraft()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+          <select id="activity-type" onchange="toggleOther();if(document.getElementById('grade-select').value)loadRoster();saveDraft()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
             <option value="השומר הצעיר">השומר הצעיר</option>
             <option value="פעילות החינוך הבלתי פורמלי">פעילות החינוך הבלתי פורמלי</option>
             <option value="מרחבצ'יק">מרחבצ'יק</option>
@@ -111,7 +111,7 @@
           <input type="text" id="guide-name" oninput="onGuideNameInput()" placeholder="שם המדריך (חובה)" required class="px-3 py-2.5 rounded-xl border border-slate-300">
           <input type="date" id="activity-date" onchange="saveDraft()" class="px-3 py-2.5 rounded-xl border border-slate-300">
         </div>
-        <input type="text" id="other-activity" oninput="saveDraft()" placeholder="פרט סוג פעילות..." class="hidden w-full px-3 py-2.5 rounded-xl border border-blue-300 bg-blue-50">
+        <input type="text" id="other-activity" oninput="if(document.getElementById('grade-select').value)loadRoster();saveDraft()" placeholder="פרט סוג פעילות..." class="hidden w-full px-3 py-2.5 rounded-xl border border-blue-300 bg-blue-50">
         <div id="roster-counter" class="bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm">
           <span class="font-extrabold text-blue-950" id="counter-main">0 / 0 הגיעו</span>
           <span class="text-xs sm:text-sm text-slate-700" id="counter-breakdown">נוכח: 0 · איחור: 0 · חסר: 0</span>
@@ -177,6 +177,27 @@
             <span id="inactive-kids-arrow">▼</span>
           </button>
           <div id="inactive-kids-panel" class="hidden border-t bg-slate-50 p-3 space-y-2.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-amber-300 overflow-hidden">
+          <button type="button" onclick="toggleExcludedKids()" class="w-full px-4 py-3.5 flex items-center justify-between text-right font-extrabold text-amber-950 hover:bg-amber-50/60">
+            <span>פירוט — לא שייכים לפעילות זו (<span id="excluded-kids-count">0</span>)</span>
+            <span id="excluded-kids-arrow">▼</span>
+          </button>
+          <div id="excluded-kids-panel" class="hidden border-t bg-amber-50/40 p-3 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="text-xs font-bold text-amber-950">סוג פעילות:</label>
+              <select id="k-exclude-activity" onchange="renderKidsTab()" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-sm font-bold">
+                <option value="מרחבצ'יק">מרחבצ'יק</option>
+                <option value='פורום מד"צים'>פורום מד"צים</option>
+                <option value="השומר הצעיר">השומר הצעיר</option>
+                <option value="פעילות החינוך הבלתי פורמלי">פעילות החינוך הבלתי פורמלי</option>
+                <option value="קבלת שבת">קבלת שבת</option>
+                <option value="טיול">טיול</option>
+              </select>
+            </div>
+            <div id="excluded-kids-list" class="space-y-2"></div>
+          </div>
         </div>
       </section>
 
@@ -257,11 +278,11 @@
   <script>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwNCozGwgo3Wqztgc3lSLrz5m75SfQHh3rOnD7ep9s3Y1lqhUVLQMZKbUjT3oxgaaxJVQ/exec';
     const GUIDE_PASS = 'פיזיוא1';
-    const DRAFT_KEY = 'noar_draft_v1', ROSTER_KEY = 'noar_roster_v1', ACTIVE_KEY = 'noar_active_kids_v1', SEEN_ALERTS_KEY = 'noar_seen_kids_alerts_v1', GUIDE_NAME_KEY = 'noar_guide';
+    const DRAFT_KEY = 'noar_draft_v1', ROSTER_KEY = 'noar_roster_v1', ACTIVE_KEY = 'noar_active_kids_v1', EXCLUDED_KEY = 'noar_excluded_act_v1', SEEN_ALERTS_KEY = 'noar_seen_kids_alerts_v1', GUIDE_NAME_KEY = 'noar_guide';
     const ADMIN_NAMES_KEY = 'noar_admin_names_v1';
 
     let role = null, currentAdminName = '', currentAdminPass = '', roster = [], records = [], groupsMap = {}, repSeq = 0;
-    let editRow = null, editStatus = 'נוכח', isSubmitting = false, alertsOnly = false, inactiveExpanded = false;
+    let editRow = null, editStatus = 'נוכח', isSubmitting = false, alertsOnly = false, inactiveExpanded = false, excludedExpanded = false;
     let deferredInstallPrompt = null;
 
     function getKnownAdmins() {
@@ -327,7 +348,18 @@
 
     const normName = s => String(s || '').trim().replace(/\s+/g, ' ');
     const normGrade = g => String(g || '').trim().replace(/[״׳"]/g, '"').replace(/'/g, "'").replace(/\s+/g, '');
+    const normAct = a => String(a || '').trim().replace(/\s+/g, ' ');
     const normKey = (g, name) => `${normGrade(g)}|${normName(name)}`;
+    const actExclKey = (g, name, act) => `${normGrade(g)}|${normName(name)}|${normAct(act)}`;
+
+    function getCurrentFormActivityType() {
+      const val = document.getElementById('activity-type').value;
+      if (val === 'אחר') {
+        const other = document.getElementById('other-activity').value.trim();
+        return other ? 'אחר: ' + other : 'אחר';
+      }
+      return val;
+    }
 
     function parseSheetDate(v) {
       if (!v) return null;
@@ -407,7 +439,18 @@
     }
 
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const isAdminAction = r => r.activityType === 'רישום חניך' || r.activityType === 'עריכת דיווח' || r.activityType === 'שינוי סטטוס חניך' || r.status === 'רישום' || r.status === 'מחיקה' || r.status === 'לא פעיל' || r.status === 'פעיל' || r.status === 'עריכת דיווח';
+    const isAdminAction = r =>
+      r.activityType === 'רישום חניך' ||
+      r.activityType === 'עריכת דיווח' ||
+      r.activityType === 'שינוי סטטוס חניך' ||
+      r.activityType === 'שינוי שיוך לפעילות' ||
+      r.status === 'רישום' ||
+      r.status === 'מחיקה' ||
+      r.status === 'לא פעיל' ||
+      r.status === 'פעיל' ||
+      r.status === 'לא שייך לפעילות' ||
+      r.status === 'שייך לפעילות' ||
+      r.status === 'עריכת דיווח';
     const isFollowUp = r => String(r.notes || '').includes('[מעקב]') && !String(r.notes || '').includes('[טופל]');
     const isKidNotify = r => String(r.notes || '').includes('[יידוע רכזת]') && !String(r.notes || '').includes('[טופל]');
     const statusBadge = st => st === 'נוכח' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : st === 'איחור' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-red-100 text-red-800 border-red-200';
@@ -450,6 +493,35 @@
       if (localMeta && (Date.now() - (localMeta.at || 0)) < 15000) return Boolean(localMeta.active);
       if (localMeta && !latest) return Boolean(localMeta.active);
       return sheetActive;
+    }
+
+    function getExcludedMap() {
+      try { return JSON.parse(localStorage.getItem(EXCLUDED_KEY) || '{}') || {}; } catch { return {}; }
+    }
+    function setExcludedMap(map) { localStorage.setItem(EXCLUDED_KEY, JSON.stringify(map)); }
+    function setKidExcludedLocal(grade, name, actType, excluded) {
+      const map = getExcludedMap();
+      map[actExclKey(grade, name, actType)] = { excluded: Boolean(excluded), at: Date.now() };
+      setExcludedMap(map);
+    }
+    function isKidExcludedForActivity(grade, name, actType) {
+      const g = normGrade(grade), n = normName(name), a = normAct(actType);
+      if (!a) return false;
+      const map = getExcludedMap();
+      const localMeta = map[actExclKey(g, n, a)];
+      let sheetExcluded = false;
+      const latest = records
+        .filter(r =>
+          normGrade(r.grade) === g &&
+          normName(r.student) === n &&
+          (r.status === 'לא שייך לפעילות' || r.status === 'שייך לפעילות') &&
+          normAct(String(r.notes || '').replace(/^\[פעילות:\s*/, '').replace(/\]\s*$/, '')) === a
+        )
+        .pop();
+      if (latest) sheetExcluded = latest.status === 'לא שייך לפעילות';
+      if (localMeta && (Date.now() - (localMeta.at || 0)) < 15000) return Boolean(localMeta.excluded);
+      if (localMeta && !latest) return Boolean(localMeta.excluded);
+      return sheetExcluded;
     }
 
     function getCustomRoster() {
@@ -541,6 +613,11 @@
       inactiveExpanded = !inactiveExpanded;
       document.getElementById('inactive-kids-panel').classList.toggle('hidden', !inactiveExpanded);
       document.getElementById('inactive-kids-arrow').textContent = inactiveExpanded ? '▲' : '▼';
+    }
+    function toggleExcludedKids() {
+      excludedExpanded = !excludedExpanded;
+      document.getElementById('excluded-kids-panel').classList.toggle('hidden', !excludedExpanded);
+      document.getElementById('excluded-kids-arrow').textContent = excludedExpanded ? '▲' : '▼';
     }
     function toggleAdminActions() {
       const panel = document.getElementById('dash-adm');
@@ -725,8 +802,49 @@
 
     function loadRoster() {
       const g = document.getElementById('grade-select').value;
-      roster = getGradeRosterNames(g, false).map(name => ({ name, status: 'נוכח', notes: '', notifyAdmin: false }));
+      const actType = getCurrentFormActivityType();
+      roster = getGradeRosterNames(g, false)
+        .filter(name => !isKidExcludedForActivity(g, name, actType))
+        .map(name => ({ name, status: 'נוכח', notes: '', notifyAdmin: false }));
       renderRoster(); saveDraft();
+    }
+
+    async function excludeKidFromCurrentActivity(idx) {
+      const s = roster[idx];
+      if (!s) return;
+      const g = normGrade(document.getElementById('grade-select').value);
+      const actType = getCurrentFormActivityType();
+      if (!g || !actType) return;
+      if (!confirm(`לסמן את "${s.name}" כלא שייך לפעילות "${actType}"?\nהוא לא יופיע יותר ברשימה של סוג פעילות זה.`)) return;
+
+      setKidExcludedLocal(g, s.name, actType, true);
+      roster.splice(idx, 1);
+      renderRoster();
+      saveDraft();
+
+      const guideName = document.getElementById('guide-name').value.trim() || currentAdminName || 'מדריך';
+      const date = todayISO().split('-').reverse().join('/');
+      const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
+      const rec = {
+        date, time, grade: g, guide: guideName, student: normName(s.name),
+        status: 'לא שייך לפעילות', activityType: 'שינוי שיוך לפעילות', notes: `[פעילות: ${actType}]`
+      };
+      records = [...records, rec];
+      const payload = { action: 'rosterSync', actorName: guideName, records: [rec] };
+      if (role === 'admin') payload.adminPassword = currentAdminPass; else payload.guidePassword = GUIDE_PASS;
+      await postToSheet(payload);
+      if (role === 'admin') renderKidsTab();
+    }
+
+    async function setKidExcludedStatus(grade, name, actType, excluded) {
+      if (role !== 'admin') return;
+      const g = normGrade(grade), n = normName(name), a = normAct(actType);
+      setKidExcludedLocal(g, n, a, excluded);
+      renderKidsTab();
+      if (normGrade(document.getElementById('grade-select').value) === g && normAct(getCurrentFormActivityType()) === a) {
+        loadRoster();
+      }
+      await syncRosterAction(g, n, excluded ? 'לא שייך לפעילות' : 'שייך לפעילות', `[פעילות: ${a}]`);
     }
 
     function setAllRoster(st) { roster.forEach(s => s.status = st); renderRoster(); saveDraft(); }
@@ -755,6 +873,7 @@
         <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div class="font-bold text-base">${esc(s.name)}</div>
+            <button type="button" onclick="excludeKidFromCurrentActivity(${i})" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold shrink-0">לא שייך לפעילות</button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             ${['נוכח','איחור','חסר'].map(st => `<button type="button" onclick="roster[${i}].status='${st}';renderRoster();saveDraft();pulseEl(document.getElementById('rb-${i}-${st}'))" id="rb-${i}-${st}" class="px-4 py-2 rounded-xl text-sm font-extrabold border ${s.status===st ? (st==='נוכח'?'bg-emerald-600 text-white border-emerald-600':st==='איחור'?'bg-amber-500 text-white border-amber-500':'bg-red-600 text-white border-red-600') : 'bg-white text-slate-700 border-slate-300'}">${st}</button>`).join('')}
@@ -783,8 +902,7 @@
       const rawDate = document.getElementById('activity-date').value || todayISO();
       const date = rawDate.split('-').reverse().join('/');
       const time = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jerusalem' });
-      let activityType = document.getElementById('activity-type').value;
-      if (activityType === 'אחר') activityType = 'אחר: ' + (document.getElementById('other-activity').value.trim() || 'אחר');
+      const activityType = getCurrentFormActivityType();
       if (!grade || !roster.length) return alert('בחר שכבה והוסף חניכים.');
       const missingNotifyNote = roster.find(s => s.notifyAdmin && !s.notes.trim());
       if (missingNotifyNote) return alert(`חובה לכתוב הערה עבור "${missingNotifyNote.name}" כשמסמנים יידוע רכזת.`);
@@ -1053,7 +1171,9 @@
         ? 'עריכת דיווח'
         : (status === 'לא פעיל' || status === 'פעיל')
           ? 'שינוי סטטוס חניך'
-          : 'רישום חניך';
+          : (status === 'לא שייך לפעילות' || status === 'שייך לפעילות')
+            ? 'שינוי שיוך לפעילות'
+            : 'רישום חניך';
       const rec = { date, time, grade: cleanGrade, guide: currentAdminName || 'צוות בוגר', student: cleanName, status, activityType: actType, notes };
       records = [...records, rec];
       await postToSheet({ action: 'rosterSync', adminPassword: currentAdminPass, actorName: currentAdminName || 'צוות בוגר', records: [rec] });
@@ -1123,6 +1243,7 @@
 
     function renderKidsTab() {
       const gF = normGrade(document.getElementById('k-grade').value), q = document.getElementById('k-search').value.trim().toLowerCase();
+      const actExclSel = document.getElementById('k-exclude-activity') ? document.getElementById('k-exclude-activity').value : "מרחבצ'יק";
       const att = records.filter(r => !isAdminAction(r));
       const missing3w = getMissing3WeeksList().filter(x => (!gF || normGrade(x.grade) === gF) && (!q || x.name.toLowerCase().includes(q)));
       const notifyList = att.filter(isKidNotify).filter(r => (!gF || normGrade(r.grade) === gF) && (!q || String(r.student||'').toLowerCase().includes(q)));
@@ -1134,7 +1255,7 @@
       ].join('');
 
       const gradesToShow = gF ? [gF] : ["ד'","ה'","ו'","ז'","ח'","ט'","י'",'י"א','י"ב'];
-      const activeRows = [], inactiveRows = [];
+      const activeRows = [], inactiveRows = [], excludedRows = [];
 
       gradesToShow.forEach(g => {
         getGradeRosterNames(g, true).forEach(name => {
@@ -1149,13 +1270,22 @@
           const last10 = kidRecs.filter(r => r.status === 'נוכח' || r.status === 'איחור').sort((a,b) => toISO(b.date).localeCompare(toISO(a.date))).slice(0, 10);
           const row = { g, name, total, present, pct30, atRisk, last: last ? formatDateDisplay(last) : '', hasNotify, last10 };
           if (isKidActive(g, name)) activeRows.push(row); else inactiveRows.push(row);
+          if (isKidExcludedForActivity(g, name, actExclSel)) excludedRows.push({ g, name, actType: actExclSel });
         });
       });
 
       document.getElementById('active-kids-count').textContent = activeRows.length;
       document.getElementById('inactive-kids-count').textContent = inactiveRows.length;
+      document.getElementById('excluded-kids-count').textContent = excludedRows.length;
       document.getElementById('kids-list').innerHTML = activeRows.length ? activeRows.map((x, idx) => kidCardHtml(x, idx, true)).join('') : '<div class="bg-white p-4 rounded-2xl text-center text-slate-400 text-sm">אין חניכים פעילים להצגה.</div>';
       document.getElementById('inactive-kids-panel').innerHTML = inactiveRows.length ? inactiveRows.map((x, idx) => kidCardHtml(x, idx, false)).join('') : '<div class="text-center text-slate-400 text-sm py-3">אין חניכים לא פעילים.</div>';
+      document.getElementById('excluded-kids-list').innerHTML = excludedRows.length
+        ? excludedRows.map(x => `
+            <div class="bg-white p-3 rounded-xl border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-sm">
+              <div><b>${esc(x.name)}</b> <span class="text-xs text-slate-500">שכבת ${esc(x.g)} · לא שייך ל-${esc(x.actType)}</span></div>
+              <button type="button" data-action="include-act" data-grade="${esc(x.g)}" data-name="${esc(x.name)}" data-act="${esc(x.actType)}" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">שייך לפעילות</button>
+            </div>`).join('')
+        : '<div class="text-center text-slate-500 text-sm py-2">אין חניכים שהוחרגו מפעילות זו.</div>';
       updateKidsBadge();
     }
 
@@ -1171,6 +1301,7 @@
         if (action === 'remind-wa') return remindGradeWa(dataBtn.dataset.grade || '');
         if (action === 'set-inactive') return setKidActiveStatus(dataBtn.dataset.grade, dataBtn.dataset.name, false);
         if (action === 'set-active') return setKidActiveStatus(dataBtn.dataset.grade, dataBtn.dataset.name, true);
+        if (action === 'include-act') return setKidExcludedStatus(dataBtn.dataset.grade, dataBtn.dataset.name, dataBtn.dataset.act, false);
         if (action === 'remove-kid') return removeRosterKidFromAdmin(dataBtn.dataset.grade, dataBtn.dataset.name);
         if (action === 'handled') return markHandled(Number(dataBtn.dataset.row)||0, dataBtn.dataset.notes || '');
         if (action === 'toggle-kh') {
